@@ -1,0 +1,11 @@
+{
+  "title": "Your first configuration",
+  "summary": "What Terraform does, the init/plan/apply loop, HCL blocks and arguments, literal values, and outputs.",
+  "concepts": ["infrastructure as code", "init / plan / apply", "HCL blocks and arguments", "strings, numbers and bools", "lists and objects", "output blocks"],
+  "minutes": 15,
+  "hints": [
+    "Each output is its own block: `output \"answer\" {` on one line, the body on the next lines, `}` to close. Inside, `value = ...` sets what it returns.",
+    "Mind the types: `42` is a number but `\"42\"` is a string, and `true` is a bool but `\"true\"` is a string. Terraform's `==` compares types too, so `\"42\" == 42` is false.",
+    "A list is written `[\"hcl\", \"json\"]` and an object `{ name = \"Ada\", team = \"platform\" }` (or one attribute per line, without commas)."
+  ]
+}

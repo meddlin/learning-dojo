@@ -1,0 +1,11 @@
+{
+  "title": "Input variables",
+  "summary": "Variable blocks with types and defaults, required variables, string interpolation, and the ways values reach a configuration (tfvars files, -var, TF_VAR_).",
+  "concepts": ["variable blocks", "type and default", "required variables", "var.<name>", "string interpolation", "terraform.tfvars"],
+  "minutes": 20,
+  "hints": [
+    "A variable is a block with the variable's name as its label: `variable \"name\" { type = string, default = \"world\" }` (one argument per line in real code). Leave `default` out entirely to make a variable required.",
+    "Refer to a variable as `var.name`. Inside a string, `${...}` inserts any expression: `\"Hello, ${var.name}!\"`.",
+    "`url` mixes a string and a number: `\"http://${var.name}.internal:${var.port}\"`. Interpolation converts the number to text for you."
+  ]
+}

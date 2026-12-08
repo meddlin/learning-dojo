@@ -1,0 +1,12 @@
+{
+  "title": "Service platform",
+  "summary": "Turn a map of services into module instances: optional settings with environment defaults, disabled services dropped, a shared platform they depend on, guard-rail preconditions and aggregated outputs.",
+  "concepts": ["optional() attributes", "environment defaults with coalesce", "for_each over a module", "dependencies through references", "preconditions for combinations", "aggregating module outputs"],
+  "minutes": 65,
+  "hints": [
+    "In the type, `replicas = optional(number)` leaves `null` when a service sets nothing, while `port = optional(number, 8080)` fills in 8080. Fill the nulls in the local: `coalesce(s.replicas, local.defaults[var.environment].replicas)`.",
+    "Build the local with one `for` over `var.services` that makes a new object with exactly `image`, `replicas`, `log_level`, `port` and `public`, and ends in `if s.enabled` to drop disabled services.",
+    "The module call: `for_each = local.services`, `name = each.key`, `environment = var.environment`, `platform_id = terraform_data.platform.id`, and the other inputs from `each.value`. Then `{ for name, svc in module.service : name => svc.endpoint }`.",
+    "A precondition: `condition = var.environment != \"prod\" || alltrue([for s in values(local.services) : s.replicas >= 2])`. And `sum()` refuses an empty list, so give it a zero to start from: `sum(concat([0], [for svc in values(module.service) : svc.replicas]))`."
+  ]
+}

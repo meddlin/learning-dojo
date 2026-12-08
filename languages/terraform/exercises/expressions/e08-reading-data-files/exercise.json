@@ -1,0 +1,12 @@
+{
+  "title": "Reading data files",
+  "summary": "Data-driven configuration: read JSON, CSV and YAML files and a folder of keys with file, fileexists, fileset, path.module and the decode functions.",
+  "concepts": ["file and path.module", "jsondecode and yamldecode", "csvdecode gives strings", "fileset patterns", "fileexists for optional files", "data-driven configuration"],
+  "minutes": 35,
+  "hints": [
+    "Decode each file once in a `locals` block: `jsondecode(file(\"${path.module}/data/servers.json\")).servers`, `csvdecode(file(\"${path.module}/data/users.csv\"))`, `yamldecode(file(\"${path.module}/data/network.yaml\"))`. Then the outputs are for expressions like the ones in the earlier exercises.",
+    "Every CSV value is a string, so filter with `if u.admin == \"true\"`. In the YAML, `public` is a real bool: `[for s in local.network.subnets : s.cidr if s.public]`.",
+    "`fileset(\"${path.module}/data/ssh_keys\", \"*.pub\")` lists the key files by name (`\"ada.pub\"`, ...). Build the map with a for expression: `trimsuffix(f, \".pub\")` as the key, and `trimspace(file(\"${path.module}/data/ssh_keys/${f}\"))` as the value.",
+    "Put the banner's path in a local, then `fileexists(local.banner_file) ? trimspace(file(local.banner_file)) : \"Authorised use only.\"`. Terraform only reads the file when it exists."
+  ]
+}

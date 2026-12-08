@@ -1,5 +1,6 @@
 import { goTestNames, prettyName } from './goOutput';
 import { pythonPrettyName, pythonTestNames } from './python';
+import { terraformPrettyName, terraformTestNames } from './terraform';
 import type { LanguageId } from './types';
 
 export const DEFAULT_LANGUAGE: LanguageId = 'cpp';
@@ -27,6 +28,10 @@ export interface LanguagePack {
   lineComment: string;
   /** What the "Run" step is called: compiling, or only checking the syntax. */
   buildVerb: string;
+  /** Ends "Your code ..." when that step fails. */
+  buildFailure: string;
+  /** Lines for a .gitignore in the language's folder of the dojo (for files the toolchain leaves next to the solution). */
+  gitignore?: string[];
   /** Names of the test cases in a test file's source, in the order they run. */
   testNames(source: string): string[];
   /** The name a test case has in `TestResults` (and so in the UI). */
@@ -44,6 +49,7 @@ export const CPP: LanguagePack = {
   fenceTag: 'cpp',
   lineComment: '//',
   buildVerb: 'Compiling',
+  buildFailure: 'did not compile',
   testNames: (src) => [...src.matchAll(/^\s*TEST\(\s*([A-Za-z_]\w*)\s*\)/gm)].map((m) => m[1]),
   resultName: (name) => name,
   tutor: {
@@ -65,6 +71,7 @@ export const GO: LanguagePack = {
   fenceTag: 'go',
   lineComment: '//',
   buildVerb: 'Compiling',
+  buildFailure: 'did not compile',
   testNames: goTestNames,
   resultName: prettyName,
   tutor: {
@@ -87,6 +94,7 @@ export const PYTHON: LanguagePack = {
   fenceTag: 'python',
   lineComment: '#',
   buildVerb: 'Checking',
+  buildFailure: 'has a syntax error',
   testNames: pythonTestNames,
   resultName: pythonPrettyName,
   tutor: {
@@ -100,7 +108,33 @@ export const PYTHON: LanguagePack = {
   },
 };
 
-export const LANGUAGES: Record<LanguageId, LanguagePack> = { cpp: CPP, go: GO, python: PYTHON };
+export const TERRAFORM: LanguagePack = {
+  id: 'terraform',
+  label: 'Terraform',
+  fileExt: 'tf',
+  starterFile: 'starter.tf',
+  solutionFile: 'main.tf',
+  testFile: 'main.tftest.hcl',
+  fenceTag: 'hcl',
+  lineComment: '#',
+  buildVerb: 'Validating',
+  buildFailure: 'is not valid',
+  // "Run" applies the configuration in the exercise folder: keep state and providers out of git.
+  gitignore: ['.terraform/', '*.tfstate', '*.tfstate.*', '.terraform.tfstate.lock.info', 'crash.log'],
+  testNames: terraformTestNames,
+  resultName: terraformPrettyName,
+  tutor: {
+    course:
+      'a VS Code extension for learning Terraform: HCL and the core workflow, expressions and functions, resources and providers, modules, state, and real-world infrastructure patterns. Exercises are tested with `terraform test` and use local providers (terraform_data, random, local, archive), so no cloud account is needed',
+    learner: 'a programmer who is new to Terraform and infrastructure as code and wants to become confidently productive with it',
+    style:
+      'Prefer idiomatic Terraform (terraform fmt style, for_each over count when items have identities, small focused modules, explicit types on variables, no hard-coded values that belong in variables). Mention what plan and apply will do, what ends up in state, and when a change means an update in place versus destroy-and-recreate, when it matters.',
+    connect:
+      'Connect ideas to what they already know from programming, and call out where Terraform differs (it is declarative: you describe the desired end state and Terraform works out the order from references; there are no loops or mutation, only expressions; values may be unknown until apply; state maps the configuration to real objects).',
+  },
+};
+
+export const LANGUAGES: Record<LanguageId, LanguagePack> = { cpp: CPP, go: GO, python: PYTHON, terraform: TERRAFORM };
 export const LANGUAGE_IDS = Object.keys(LANGUAGES) as LanguageId[];
 
 export function isLanguageId(value: unknown): value is LanguageId {

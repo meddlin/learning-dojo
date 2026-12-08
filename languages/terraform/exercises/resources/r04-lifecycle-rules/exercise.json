@@ -1,0 +1,12 @@
+{
+  "title": "Lifecycle rules",
+  "summary": "The lifecycle block: ignore_changes for values someone else owns, replace_triggered_by to rebuild a resource when another changes, create_before_destroy for replacements without downtime, and prevent_destroy as a safety catch.",
+  "concepts": ["lifecycle block", "ignore_changes", "replace_triggered_by", "create_before_destroy", "prevent_destroy", "update in place versus replace"],
+  "minutes": 25,
+  "hints": [
+    "All four rules go in a nested `lifecycle { ... }` block inside the resource. `ignore_changes` and `replace_triggered_by` take lists: `ignore_changes = [input]`.",
+    "With `ignore_changes = [input]`, Terraform uses `input` when it creates the resource and never again: later changes to `var.desired_count` show no diff at all.",
+    "`replace_triggered_by` takes references to resources or their attributes. A reference to the whole resource (`terraform_data.release`) fires on any update or replacement. `terraform_data.release.id` would only fire on replacement, and an updated release keeps its id.",
+    "The server: `input = var.instance_type`, and a `lifecycle` block with `replace_triggered_by = [terraform_data.release]` and `create_before_destroy = true`. The release itself has just `input = var.app_version`, no lifecycle block."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "title": "Reading remote state",
+  "summary": "What state holds and why teams share and lock it, backends, the terraform state commands, and reading another configuration's outputs with terraform_remote_state.",
+  "concepts": ["state", "backends and locking", "terraform state commands", "terraform_remote_state", "defaults for missing outputs", "coupling between configurations"],
+  "minutes": 30,
+  "hints": [
+    "The data source needs `backend = \"local\"` and `config = { path = \"${path.module}/state/network-${var.environment}.tfstate\" }`. Its outputs are then under `data.terraform_remote_state.network.outputs`, for example `.outputs.vpc_id`. A local such as `network = data.terraform_remote_state.network.outputs` keeps the rest short.",
+    "`private_subnets` is keyed by zone, and a `for` expression over it visits the keys in sorted order: `[for zone, subnet in <the subnets> : subnet.id]`. The same shape with `subnet.cidr` gives the CIDR blocks. `for_each = <the subnets>` gives one app server per zone, with `each.value.id` as its subnet.",
+    "For the output that dev's state lacks, add `defaults = { flow_logs_bucket = null }` to the data source; outputs that are in the state win over defaults. The validation is `condition = contains([\"dev\", \"prod\"], var.environment)` with an `error_message`."
+  ]
+}

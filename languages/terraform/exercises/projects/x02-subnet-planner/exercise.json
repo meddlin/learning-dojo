@@ -1,0 +1,12 @@
+{
+  "title": "Subnet planner",
+  "summary": "Plan a VPC's subnets with cidrsubnet and index arithmetic: a block per tier, a subnet per availability zone, no overlaps, nothing moves when you grow, and a validation that the plan fits.",
+  "concepts": ["cidrsubnet", "address planning", "nested for expressions", "for_each with composite keys", "cross-variable validation", "stable addresses"],
+  "minutes": 55,
+  "hints": [
+    "Start with `tier_blocks` and check it in `terraform console`: a `for` over a list gives you the index too (`for i, t in var.tiers : ...`), and splitting the VPC into four is two more prefix bits: `cidrsubnet(var.vpc_cidr, 2, i)`.",
+    "A subnet's `newbits` is measured from its tier block, not from the VPC: `t.prefix_length - (vpc_prefix + 2)`, where `vpc_prefix = tonumber(split(\"/\", var.vpc_cidr)[1])`. The AZ's position is the `netnum`.",
+    "Two nested `for`s give a list of maps, one per tier; `merge([ for t in var.tiers : { for j, az in var.azs : \"${t.name}-${az}\" => { cidr = cidrsubnet(local.tier_blocks[t.name], ..., j), az = az, tier = t.name } } ]...)` turns them into one map (the `...` spreads the list into arguments).",
+    "The fit rule as one condition: `alltrue([for t in var.tiers : t.prefix_length >= local_prefix + 2 && t.prefix_length <= 28 && length(var.azs) <= pow(2, t.prefix_length - local_prefix - 2)])`, where `local_prefix` is written out as `tonumber(split(\"/\", var.vpc_cidr)[1])` (validations cannot use locals)."
+  ]
+}

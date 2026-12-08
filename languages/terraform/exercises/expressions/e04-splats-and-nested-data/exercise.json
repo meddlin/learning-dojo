@@ -1,0 +1,12 @@
+{
+  "title": "Splats and nested data",
+  "summary": "Reach into a list of servers with disks and tags: splat expressions, nested access, one(), a map keyed by name, values() and flatten.",
+  "concepts": ["splat expressions [*]", "nested indexes and attributes", "one()", "lists of objects into maps", "values() and key order", "flatten with nested for"],
+  "minutes": 30,
+  "hints": [
+    "A splat pulls one attribute out of every element: `var.servers[*].name`. It can keep going after the attribute: `var.servers[*].disks[0].size_gb` reads the first disk of every server.",
+    "Filter the servers to the bastion's IP with a for expression, then hand the list to `one(...)`: `one([for s in var.servers : s.ip if s.role == \"bastion\"])` is the IP, or null for an empty list.",
+    "`{for s in var.servers : s.name => s}` keys every server by its name; keep it in a local. A map is kept in key order, so `values(local.servers_by_name)` lists the servers sorted by name, and a splat on that gives their IPs.",
+    "For `disk_ids`, nest two for expressions (servers outside, disks inside) to get one list per server, then `flatten(...)` them: `flatten([for s in var.servers : [for d in s.disks : \"${s.name}:${d.device}\"]])`."
+  ]
+}

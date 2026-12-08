@@ -1,0 +1,11 @@
+{
+  "title": "Environments and workspaces",
+  "summary": "One configuration for dev, staging and prod: settings looked up by environment, a .tfvars file per environment, terraform.workspace, and when to use workspaces or separate directories and backends.",
+  "concepts": ["per-environment settings", "lookup by key", "-var-file per environment", "terraform workspace", "terraform.workspace", "one state per environment"],
+  "minutes": 30,
+  "hints": [
+    "Put the table in a local map keyed by environment, each value an object: `dev = { instance_count = 1, instance_type = \"t3.small\", backups = false }`, and so on. Pick one with `local.<map>[local.environment]`.",
+    "`coalesce(a, b)` returns its first argument that is not null (or empty), so `coalesce(var.environment, <name from the workspace>)` lets the variable win. The workspace's name is `terraform.workspace`, and `terraform.workspace == \"default\" ? \"dev\" : terraform.workspace` maps the default workspace to dev.",
+    "The validation must accept null too: `var.environment == null ? true : contains([\"dev\", \"staging\", \"prod\"], var.environment)`. The servers use `count = <settings>.instance_count` and `name = \"shop-${local.environment}-${count.index + 1}\"`; `terraform_data.server[*].output.name` lists their names."
+  ]
+}

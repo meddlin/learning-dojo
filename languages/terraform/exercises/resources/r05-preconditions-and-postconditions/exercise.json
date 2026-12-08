@@ -1,0 +1,12 @@
+{
+  "title": "Preconditions and postconditions",
+  "summary": "Custom conditions in a resource's lifecycle block and in outputs: preconditions for the assumptions a resource makes, postconditions for the guarantees it gives, and how both differ from variable validation.",
+  "concepts": ["lifecycle precondition", "lifecycle postcondition and self", "output preconditions", "assumptions versus guarantees", "custom conditions versus variable validation"],
+  "minutes": 30,
+  "hints": [
+    "Conditions on a resource go inside its `lifecycle` block, one block per rule: `precondition { condition = ..., error_message = \"...\" }` (one argument per line in real code). An output takes `precondition` blocks directly in its body.",
+    "\"Only in prod\" is an implication: `var.environment != \"prod\" || var.replicas >= 2` is true for every other environment, and in prod only with enough replicas.",
+    "A postcondition refers to the resource's own result as `self`: `length(self.output) <= 32`. If the load balancer test reports \"Resource precondition failed\", you wrote a precondition: this one is checked after apply, so it must be a postcondition.",
+    "Validation belongs to the variable: `validation { condition = var.replicas >= 0 && floor(var.replicas) == var.replicas, error_message = \"...\" }`. The endpoint's precondition is `var.replicas > 0`."
+  ]
+}

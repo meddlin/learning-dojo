@@ -1,0 +1,12 @@
+{
+  "title": "Naming and tagging standard",
+  "summary": "A small module every team can call: validated inputs in, normalised names (cut to a length limit) and a standard set of protected tags out.",
+  "concepts": ["naming conventions", "input validation", "regex replace and trim", "substr and length limits", "merge order", "for expressions over sets"],
+  "minutes": 45,
+  "hints": [
+    "Build it in steps and check each in `terraform console` after a Run: first a local with the three normalised parts, then the full prefix, then the cut. `replace(lower(x), \"/[^a-z0-9]+/\", \"-\")` turns every run of other characters into one hyphen; `trim(..., \"-\")` takes hyphens off both ends.",
+    "Cut, then tidy: `substr(local.full_prefix, 0, var.max_prefix_length)` keeps the first characters, and `trimsuffix(..., \"-\")` removes a hyphen the cut may have left at the end. (Runs of hyphens were already collapsed, so there is at most one.)",
+    "`merge(a, b)` keeps b's value when both have a key, so `merge(var.extra_tags, local.standard_tags)` protects the standard keys. For each kind: `{ for kind in var.resource_kinds : kind => \"${local.name_prefix}-${kind}\" }`, and `merge(local.tags, { Name = name })` for its tags.",
+    "Validations: `can(regex(\"^[A-Za-z0-9]{2,10}$\", var.org))`; `can(regex(\"^[A-Za-z][A-Za-z0-9 _-]{0,39}$\", var.project))` (and `{0,19}` for component); `contains([\"dev\", \"staging\", \"prod\"], var.environment)`; `alltrue([for key in keys(var.extra_tags) : !startswith(lower(key), \"aws:\")])`."
+  ]
+}

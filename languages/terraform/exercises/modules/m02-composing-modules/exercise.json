@@ -1,0 +1,11 @@
+{
+  "title": "Composing modules",
+  "summary": "Build a stack from several modules: one module's outputs become another's inputs, Terraform orders the work from those references, and the root re-exports what matters.",
+  "concepts": ["module composition", "outputs as inputs", "dependency order across modules", "depends_on for modules", "root module outputs"],
+  "minutes": 25,
+  "hints": [
+    "Start with the module that needs nothing from the others: `module \"network\"` with `source = \"./modules/network\"` and the three variables. Then the database, then the app.",
+    "Wiring is just a reference: `subnet_ids = module.network.subnet_ids` in the database call, `network_id = module.network.id` and `database_endpoint = module.database.endpoint` in the app call. The database's name is `\"${var.name}-db\"`.",
+    "The app module takes name, network_id, subnet_ids and database_endpoint (replicas is optional). Each root output reads one module output: `module.app.url`, `module.app.settings`, `module.database.subnet_ids` and so on."
+  ]
+}

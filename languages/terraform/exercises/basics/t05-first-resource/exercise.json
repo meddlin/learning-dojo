@@ -1,0 +1,11 @@
+{
+  "title": "Your first resource",
+  "summary": "Resource blocks and addresses, arguments versus attributes, values known after apply, what plan's symbols mean, what the state records, and why applying twice changes nothing.",
+  "concepts": ["resource blocks", "resource addresses", "arguments and attributes", "known after apply", "plan symbols (+, ~, -/+, -)", "state and idempotence", "terraform_data"],
+  "minutes": 20,
+  "hints": [
+    "A resource block has two labels, the type and a local name: `resource \"terraform_data\" \"release\" {`, then its arguments, then `}`. Its address is `terraform_data.release`.",
+    "`input` takes any value, so an object works: `input = { app = var.app_name, version = var.app_version }` (or one attribute per line). Read attributes with the address: `terraform_data.release.id`.",
+    "The `output` attribute holds the same object as `input`, so `terraform_data.release.output.app` is the app name. Build the label by interpolation: `\"${terraform_data.release.output.app}@${terraform_data.release.output.version}\"`."
+  ]
+}

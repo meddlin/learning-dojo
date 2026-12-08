@@ -1,0 +1,11 @@
+{
+  "title": "Sensitive values",
+  "summary": "Sensitive variables and outputs, how sensitivity spreads through expressions, sensitive() and nonsensitive(), random_password, and why secrets still need protecting in state.",
+  "concepts": ["sensitive variables and outputs", "how sensitivity propagates", "sensitive() and nonsensitive()", "random_password", "secrets in state", "ephemeral values and write-only arguments"],
+  "minutes": 30,
+  "hints": [
+    "Add `sensitive = true` to the variable and to the connection_string output. Everything built from a sensitive value is sensitive too, so the connection string needs no extra marking; Terraform insists that the output says `sensitive = true`.",
+    "`random_password` takes `length = 24` and `override_special = \"-_.~\"` (that list replaces the default special characters). `coalesce(var.db_password, random_password.db.result)` picks the supplied password or the generated one. For the key: `sensitive(trimspace(file(\"${path.module}/payments-api-key.txt\")))`.",
+    "`var.db_password == null` is sensitive because it is computed from a sensitive value, so an output built on it fails with \"Output refers to sensitive values\". Wrap only the comparison: `nonsensitive(var.db_password == null) ? \"generated\" : \"supplied\"`. The validation can be `var.db_password == null ? true : length(var.db_password) >= 16` with a message that does not mention the value."
+  ]
+}

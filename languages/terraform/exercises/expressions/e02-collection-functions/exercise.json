@@ -1,0 +1,12 @@
+{
+  "title": "Collection functions",
+  "summary": "Combine, de-duplicate, sort, slice and look up lists, sets and maps: allow-lists, tags, instance types, zones and on-call rotas.",
+  "concepts": ["concat, distinct, sort, slice", "contains and element", "setunion, setintersection, setsubtract", "keys, values, lookup", "merge and zipmap", "flatten"],
+  "minutes": 35,
+  "hints": [
+    "Most outputs are one function call, sometimes nested. Read the task as a recipe: \"both lists\" is `concat`, \"each once\" is `distinct`, \"sorted\" is `sort`, so `allowed_cidrs` is `sort(distinct(concat(var.office_cidrs, var.vpn_cidrs)))`.",
+    "\"In both\" is `setintersection(a, b)`; it returns a set, so wrap it in `sort(...)`. For the tags, `merge(var.default_tags, var.tags)`: the later argument wins. Put it in a local so `tag_keys` can call `keys(local.tags)`.",
+    "`lookup(var.instance_types, var.environment, \"t3.micro\")` falls back when the key is missing. `zipmap(var.subnet_names, var.subnet_cidrs)` pairs two lists. `element(var.zones, var.instance_index)` wraps around; `slice(var.zones, 0, 2)` takes the first two.",
+    "`values(var.on_call)` is a list of lists; `flatten` makes it one list, then `distinct` and `sort`. The validation's condition is `contains([\"dev\", \"staging\", \"prod\"], var.environment)`."
+  ]
+}

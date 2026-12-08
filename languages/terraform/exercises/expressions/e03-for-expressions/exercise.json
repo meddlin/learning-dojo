@@ -1,0 +1,12 @@
+{
+  "title": "For expressions",
+  "summary": "Build lists and maps from other collections with for expressions: transforming, indexing, filtering with if, swapping keys and values, and grouping repeated keys.",
+  "concepts": ["[for x in list : ...]", "{for k, v in map : key => value}", "index and key variables", "filtering with if", "grouping with ...", "iteration order"],
+  "minutes": 30,
+  "hints": [
+    "Square brackets make a list, braces make a map: `[for u in var.users : \"${u}@example.com\"]`. For `host_ips`, two names before `in` give you the position too: `for i, h in var.hosts`, then `h => \"10.0.1.${10 + i}\"`.",
+    "Over a map, the two names are the key and the value: `{for k, v in var.settings : \"APP_${upper(k)}\" => v}`. Over `var.services` the value is an object, so you read `s.port`, `s.team` and `s.public`.",
+    "Filter with `if` at the end: `[for name, s in var.services : s.port if s.public]`. To swap, use the port as the key: `{for name, s in var.services : s.port => name}` (Terraform turns the number into a string key).",
+    "Two services share the payments team, so `s.team => name` alone fails with a duplicate key. Add `...` after the value to group: `{for name, s in var.services : s.team => name...}`."
+  ]
+}

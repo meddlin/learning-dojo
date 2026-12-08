@@ -1,7 +1,8 @@
-// A small, safe Markdown renderer and C++/Go/Python highlighter for the Learning Dojo webviews.
+// A small, safe Markdown renderer and C++/Go/Python/HCL highlighter for the Learning Dojo webviews.
 // Everything is HTML-escaped first, so model output can never inject markup.
 // Supports: headings, paragraphs, fenced code, inline code, bold, italics,
-// bullet and numbered lists, block quotes and horizontal rules.
+// bullet and numbered lists (nested, and with code blocks inside items), block
+// quotes, horizontal rules and pipe tables.
 
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -22,7 +23,74 @@ function inline(text) {
 
 const FENCE = /^```\s*([\w+#-]*)\s*$/;
 const LIST = /^(\s*)([-*]|\d+\.)\s+(.*)$/;
-const BLOCK_START = /^(```|#{1,4}\s|>\s?|\s*([-*]|\d+\.)\s+)/;
+const BLOCK_START = /^(```|#{1,4}\s|>\s?|\s*([-*]|\d+\.)\s+|\|)/;
+const TABLE_START = /^\s*\|/;
+const TABLE_RULE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
+
+/** The cells of a `| a | b |` row. A pipe inside `code` or written as \\| does not split a cell. */
+function tableCells(line) {
+  const cells = [];
+  let cell = '';
+  let inCode = false;
+  const text = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\\' && text[i + 1] === '|') {
+      cell += '|';
+      i++;
+    } else if (ch === '`') {
+      inCode = !inCode;
+      cell += ch;
+    } else if (ch === '|' && !inCode) {
+      cells.push(cell.trim());
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  cells.push(cell.trim());
+  return cells;
+}
+
+const indentOf = (line) => line.length - line.trimStart().length;
+
+/**
+ * A list starting at lines[i], with its items' nested content: deeper lists, code blocks and
+ * paragraphs indented under an item belong to it and are rendered recursively.
+ */
+function listBlock(lines, i) {
+  const first = lines[i].match(LIST);
+  const indent = first[1].length;
+  const tag = /\d/.test(first[2]) ? 'ol' : 'ul';
+  const items = [];
+  while (i < lines.length) {
+    const m = lines[i].match(LIST);
+    if (!m || m[1].length !== indent) break;
+    const contentIndent = m[0].length - m[3].length;
+    const body = [m[3]];
+    i++;
+    while (i < lines.length) {
+      if (!lines[i].trim()) {
+        // A blank line ends the item unless more of it follows, indented.
+        let j = i;
+        while (j < lines.length && !lines[j].trim()) j++;
+        if (j >= lines.length || indentOf(lines[j]) <= indent) break;
+        for (; i < j; i++) body.push('');
+        continue;
+      }
+      if (indentOf(lines[i]) <= indent) break;
+      body.push(lines[i].replace(new RegExp(`^ {0,${contentIndent}}`), ''));
+      i++;
+    }
+    // The item's own text runs until a blank line or a nested block; the rest is Markdown again.
+    let k = 1;
+    while (k < body.length && body[k].trim() && !LIST.test(body[k]) && !FENCE.test(body[k]) && !TABLE_START.test(body[k])) k++;
+    const text = inline(body.slice(0, k).map((l) => l.trim()).join(' '));
+    const rest = body.slice(k).join('\n');
+    items.push(`<li>${text}${rest.trim() ? md(rest) : ''}</li>`);
+  }
+  return { html: `<${tag}>${items.join('')}</${tag}>`, next: i };
+}
 
 function md(src) {
   const lines = String(src).replace(/\r\n?/g, '\n').split('\n');
@@ -69,23 +137,24 @@ function md(src) {
       continue;
     }
 
-    m = line.match(LIST);
-    if (m) {
-      const tag = /\d/.test(m[2]) ? 'ol' : 'ul';
-      const items = [];
-      while (i < lines.length) {
-        const mm = lines[i].match(LIST);
-        if (mm) {
-          items.push([mm[3]]);
-          i++;
-        } else if (items.length && /^\s{2,}\S/.test(lines[i])) {
-          items[items.length - 1].push(lines[i].trim());
-          i++;
-        } else {
-          break;
-        }
-      }
-      html.push(`<${tag}>${items.map((it) => `<li>${inline(it.join(' '))}</li>`).join('')}</${tag}>`);
+    if (/^\s*\|/.test(line) && i + 1 < lines.length && TABLE_RULE.test(lines[i + 1])) {
+      const head = tableCells(line);
+      const align = tableCells(lines[i + 1]).map((c) => (/^:-+:$/.test(c) ? 'center' : /-:$/.test(c) ? 'right' : ''));
+      const cell = (tag, text, n) => `<${tag}${align[n] ? ` style="text-align:${align[n]}"` : ''}>${inline(text)}</${tag}>`;
+      const rows = [];
+      i += 2;
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(tableCells(lines[i++]));
+      html.push(
+        `<table><thead><tr>${head.map((c, n) => cell('th', c, n)).join('')}</tr></thead>` +
+          `<tbody>${rows.map((r) => `<tr>${head.map((_, n) => cell('td', r[n] ?? '', n)).join('')}</tr>`).join('')}</tbody></table>`,
+      );
+      continue;
+    }
+
+    if (LIST.test(line)) {
+      const list = listBlock(lines, i);
+      html.push(list.html);
+      i = list.next;
       continue;
     }
 
@@ -103,7 +172,7 @@ function stripAnsi(s) {
 }
 
 // ---------------------------------------------------------------------------
-// C++, Go and Python syntax highlighting for fenced code blocks (colours come from CSS)
+// C++, Go, Python and HCL (Terraform) syntax highlighting for fenced code blocks (colours come from CSS)
 // ---------------------------------------------------------------------------
 
 const KEYWORDS = new Set(
@@ -155,6 +224,27 @@ const PY_BUILTINS = new Set(
 const PY_TOKEN =
   /(#[^\n]*)|((?:\b[rRbBfFuU]{1,2})?(?:'''[\s\S]*?'''|"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'))|(^[ \t]*@[\w.]+)|(\b0[xX][0-9a-fA-F_]+\b|\b0[bB][01_]+\b|\b\d[\d_]*(?:\.\d*)?(?:[eE][+-]?\d+)?j?\b)|([A-Za-z_]\w*)/gm;
 
+const HCL_KEYWORDS = new Set(
+  ('resource data variable output locals module provider terraform moved import removed check run assert ' +
+    'mock_provider override_resource override_data dynamic content lifecycle for in if else endif endfor true false ' +
+    'null each count self var local path depends_on for_each source version required_providers required_version ' +
+    'backend precondition postcondition validation condition error_message expect_failures variables').split(' '),
+);
+const HCL_TYPES = new Set('string number bool list map set object tuple any optional'.split(' '));
+const HCL_BUILTINS = new Set(
+  ('abs can ceil cidrhost cidrnetmask cidrsubnet cidrsubnets coalesce coalescelist compact concat contains csvdecode ' +
+    'distinct element endswith file fileexists fileset flatten floor format formatlist index issensitive join ' +
+    'jsondecode jsonencode keys length lookup lower max merge min nonsensitive one parseint range regex regexall ' +
+    'replace reverse sensitive setintersection setsubtract setunion slice sort split startswith strcontains substr ' +
+    'sum templatefile title tolist tomap tonumber toset tostring trim trimprefix trimspace trimsuffix try upper ' +
+    'values yamldecode yamlencode zipmap').split(' '),
+);
+
+// HCL: #, // and /* */ comments, strings (interpolation stays string-coloured) and heredocs with
+// upper-case delimiters (EOT, EOF), which end at the first line holding only an upper-case word.
+const HCL_TOKEN =
+  /(#[^\n]*|\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|<<-?[A-Z][A-Z_]*[ \t]*\n[\s\S]*?\n[ \t]*[A-Z][A-Z_]*(?=[ \t]*$))|((?!))|(\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b)|([A-Za-z_][\w-]*)/gm;
+
 function colorize(code, token, keywords, types, builtins) {
   let out = '';
   let last = 0;
@@ -187,9 +277,14 @@ function highlightPython(code) {
   return colorize(code, PY_TOKEN, PY_KEYWORDS, PY_TYPES, PY_BUILTINS);
 }
 
+function highlightHcl(code) {
+  return colorize(code, HCL_TOKEN, HCL_KEYWORDS, HCL_TYPES, HCL_BUILTINS);
+}
+
 const CPP_LANGS = new Set(['cpp', 'c++', 'c', 'h', 'hpp', 'cc']);
 const GO_LANGS = new Set(['go', 'golang']);
 const PY_LANGS = new Set(['python', 'py', 'python3']);
+const HCL_LANGS = new Set(['hcl', 'terraform', 'tf', 'tfvars']);
 
 function highlightAll(root) {
   for (const code of root.querySelectorAll('pre code[data-lang]')) {
@@ -197,7 +292,8 @@ function highlightAll(root) {
     if (CPP_LANGS.has(lang)) code.innerHTML = highlight(code.textContent);
     else if (GO_LANGS.has(lang)) code.innerHTML = highlightGo(code.textContent);
     else if (PY_LANGS.has(lang)) code.innerHTML = highlightPython(code.textContent);
+    else if (HCL_LANGS.has(lang)) code.innerHTML = highlightHcl(code.textContent);
   }
 }
 
-window.DojoRender = { md, esc, stripAnsi, highlight, highlightGo, highlightPython, highlightAll };
+window.DojoRender = { md, esc, stripAnsi, highlight, highlightGo, highlightPython, highlightHcl, highlightAll };

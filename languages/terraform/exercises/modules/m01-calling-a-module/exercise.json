@@ -1,0 +1,11 @@
+{
+  "title": "Calling a module",
+  "summary": "Use a module someone else wrote: the module block and its source, passing inputs, reading module.<name>.<output>, and what terraform init does with modules.",
+  "concepts": ["root and child modules", "module blocks and source", "module inputs", "module.<name>.<output>", "outputs as a module's interface", "registry and git sources, version pinning"],
+  "minutes": 20,
+  "hints": [
+    "A module call is a block with a label: `module \"logs\" {`, then `source = \"./modules/bucket\"` and one argument per input, such as `name = \"logs\"` and `environment = var.environment`.",
+    "Set an optional input only when you want something other than its default: the assets call adds `versioning = false` and `tags = { team = \"web\" }`, the logs call leaves both out.",
+    "Read an output as `module.<label>.<output>`: `module.logs.name`, `module.assets.arn`, `module.assets.tags`. The two objects are ordinary object literals, such as `{ logs = module.logs.id, assets = module.assets.id }`."
+  ]
+}

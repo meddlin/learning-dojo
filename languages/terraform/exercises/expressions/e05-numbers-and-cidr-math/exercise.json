@@ -1,0 +1,12 @@
+{
+  "title": "Numbers and CIDR math",
+  "summary": "Size a fleet with arithmetic, ceil, floor, %, min/max and sum, then carve a VPC's address range with cidrsubnet, cidrsubnets, cidrhost and cidrnetmask.",
+  "concepts": ["arithmetic, ceil and floor", "% for round-robin", "min/max with ... expansion", "sum, range, parseint", "CIDR prefixes and newbits", "cidrsubnet, cidrsubnets, cidrhost, cidrnetmask"],
+  "minutes": 40,
+  "hints": [
+    "Work `instance_count` out once in a local: `ceil(var.peak_rps / var.rps_per_instance)` rounds a partial instance up, and `max(var.min_instances, ...)` enforces the minimum. `max_unavailable` is `floor(local.instance_count / 2)`.",
+    "For the zones, `range(local.instance_count)` gives the positions 0, 1, 2, ...; in a for expression, `var.zones[i % length(var.zones)]` goes round the list. `min` and `max` want separate numbers, so expand the list: `min(var.listener_ports...)`.",
+    "`sum(var.disk_sizes_gb)` adds a list. `parseint(var.file_mode, 8)` reads base 8; the leading zero does no harm.",
+    "`cidrsubnet(var.vpc_cidr, 8, var.subnet_number)` is the app subnet; keep it in a local. Then `cidrhost(local.app_subnet, 1)`, `cidrnetmask(local.app_subnet)`, and `cidrsubnets(var.vpc_cidr, 4, 4, 8)` for the tiers."
+  ]
+}

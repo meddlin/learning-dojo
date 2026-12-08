@@ -1,0 +1,11 @@
+{
+  "title": "Validating input",
+  "summary": "Validation blocks with conditions and error messages, several rules on one variable, contains, can(regex(...)) and can(cidrhost(...)), whole-number and range checks, and nullable = false.",
+  "concepts": ["validation blocks", "condition and error_message", "contains()", "can(regex(...))", "can(cidrhost(...))", "whole-number and range checks", "nullable = false"],
+  "minutes": 25,
+  "hints": [
+    "Each rule is a block inside the variable: `validation { condition = ..., error_message = \"...\" }` (one argument per line). A variable can have as many as it needs. `nullable = false` is an argument of the variable itself, next to `default`.",
+    "`contains([\"dev\", \"staging\", \"prod\"], var.environment)` checks a list of allowed values. `regex` fails when nothing matches, so wrap it: `can(regex(\"^...$\", var.name))`. In the same way `can(cidrhost(var.cidr_block, 0))` is true only for a valid CIDR block.",
+    "For names, one rule is `length(var.name) >= 3 && length(var.name) <= 20` and the other `can(regex(\"^[a-z][a-z0-9-]*$\", var.name))`. For the count, `floor(var.instance_count) == var.instance_count` in one block and `var.instance_count >= 1 && var.instance_count <= 10` in another."
+  ]
+}

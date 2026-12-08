@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Terraform**: a fourth language with 39 exercises in six tracks: Terraform Basics (8), Expressions & Functions (8), Resources & Providers (8), Modules (5), State & Operations (5) and Projects (5). The last project ends with a roadmap of what to learn next.
+- Terraform exercises are tested with Terraform's own `terraform test`: every `run` block is one test, errors from `init` and `validate` are underlined in `main.tf`, and a run block that errors no longer hides the ones after it (they run again on their own). No cloud account is needed: exercises use `terraform_data` and the small `random`, `local` and `archive` providers, cached in `.dojo/build/`.
+- *Run* for Terraform initialises the exercise folder and runs `terraform apply` there, keeping state between runs.
+- Exercises can ship support files (modules, data files, templates, `.tfvars`), copied next to the learner's solution.
+- New setting `dojo.terraform.path` (Terraform 1.11 or newer; `tofu` is used if no `terraform` is found).
+- HCL syntax highlighting in the exercise panel and the tutor.
+- Prompts and tutor replies render Markdown tables, nested lists and code blocks inside list items (tables used to run together as raw `|` text and nested items were flattened, in every language).
+
 - **Python**: a third language with 30 exercises in four tracks: Python Basics (7), Data Structures (7), Files & CSV (6) and pandas (10).
 - Python tests run through a small bundled runner (no pytest needed): each test runs on its own, a crash or hang fails only that test, syntax and import errors are underlined in `solution.py`, and a missing pandas install comes with set-up instructions.
 - *Run* starts `python solution.py` in a terminal.

@@ -100,6 +100,14 @@ export class Catalog {
     }
   }
 
+  /**
+   * Files the learner gets next to their solution (Terraform: modules, data files,
+   * templates). They live in the exercise's `files/` folder; most exercises have none.
+   */
+  supportDir(ex: Exercise): string {
+    return path.join(ex.dir, 'files');
+  }
+
   starter(ex: Exercise): string {
     return fs.readFileSync(path.join(ex.dir, this.pack.starterFile), 'utf8');
   }

@@ -1,0 +1,12 @@
+{
+  "title": "Many copies with count",
+  "summary": "The count meta-argument, count.index, addressing and splatting counted resources, count = 0, and why removing an item from the middle of a counted list disturbs the items after it.",
+  "concepts": ["count", "count.index", "addresses like terraform_data.x[0]", "splat over counted resources", "count = 0", "the index-shift problem"],
+  "minutes": 25,
+  "hints": [
+    "`count = var.replica_count` goes inside the resource block (by convention as its first argument). In the block, `count.index` is 0 for the first copy, 1 for the second, and so on, so the names need `count.index + 1`.",
+    "A counted resource is a list of instances. `terraform_data.replica[*].output` collects one attribute from every instance, in order, and is `[]` when count is 0. The same works for `.id`.",
+    "For the workers, `count = length(var.worker_names)` makes one copy per name and `var.worker_names[count.index]` picks this copy's name; use it for both `input` and `triggers_replace`.",
+    "Build `worker_ids` with a for expression over the instances: `{ for w in terraform_data.worker : w.output => w.id }`."
+  ]
+}

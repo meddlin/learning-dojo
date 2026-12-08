@@ -1,0 +1,14 @@
+# Rendered by Terraform for ${service}. Do not edit by hand.
+upstream ${service} {
+%{ for ip in servers ~}
+  server ${ip}:${port};
+%{ endfor ~}
+}
+
+server {
+  listen 80;
+
+  location / {
+    proxy_pass http://${service};
+  }
+}

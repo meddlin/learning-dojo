@@ -1,0 +1,12 @@
+{
+  "title": "Data sources and local files",
+  "summary": "Data sources read what a configuration does not manage; resources manage what it creates. Read a JSON config with the local_file data source and write a generated file with the local_file resource.",
+  "concepts": ["data sources versus resources", "data.<type>.<name>.<attribute>", "the hashicorp/local provider", "jsondecode()", "managed files and replacement", "path.module"],
+  "minutes": 25,
+  "hints": [
+    "A data source is a `data` block: `data \"local_file\" \"config\" { filename = \"${path.module}/config/${var.config_file}\" }`. Read its attributes with `data.local_file.config.content`.",
+    "`jsondecode(...)` turns the file's text into an object; keep it in a local so every output can use `local.config.name`, `local.config.port` and so on. JSON numbers stay numbers and arrays become lists.",
+    "The checksum is an attribute of the data source, `content_sha256`. The env file is `resource \"local_file\" \"env_file\"` with `filename` and `content`; its `filename` attribute is the path the output needs.",
+    "A heredoc keeps the content readable: `content = <<-EOT` on one line, then `APP_NAME=${local.config.name}` and the other three lines, then `EOT`. `join(\",\", local.config.features)` makes `search,checkout,reviews`. Each line, the last one included, ends with a newline."
+  ]
+}
