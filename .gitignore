@@ -6,3 +6,5 @@ out/
 .vscode-test/
 .legacy/
 __pycache__/
+.terraform/
+.terraform.lock.hcl

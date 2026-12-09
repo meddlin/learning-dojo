@@ -1,0 +1,11 @@
+{
+  "title": "References and replacement",
+  "summary": "References between resources and the dependency graph they form, depends_on for hidden dependencies, and update in place versus replacement.",
+  "concepts": ["resource references", "implicit dependencies", "the dependency graph", "depends_on", "update in place (~)", "replacement (-/+)", "triggers_replace"],
+  "minutes": 25,
+  "hints": [
+    "Refer to the other resource's attribute by its address: `terraform_data.network.id`. Putting that in the server's `input` is all it takes for Terraform to create the network first.",
+    "`terraform_data` is updated in place when `input` changes and replaced when `triggers_replace` changes. Decide which of the server's values belongs in which argument.",
+    "The server needs `input = { name = var.server_name, network_id = terraform_data.network.id }` and `triggers_replace = var.image_version`. The network needs only `input = { cidr = var.network_cidr }`, with no `triggers_replace`."
+  ]
+}

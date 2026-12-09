@@ -82,7 +82,7 @@ export class Exercises implements vscode.Disposable {
         }
       }),
       vscode.workspace.onDidChangeConfiguration((e) => {
-        if (['dojo.compiler', 'dojo.sanitizers', 'dojo.go.path', 'dojo.go.race', 'dojo.python.path'].some((k) => e.affectsConfiguration(k))) this.toolchains.reset();
+        if (['dojo.compiler', 'dojo.sanitizers', 'dojo.go.path', 'dojo.go.race', 'dojo.python.path', 'dojo.terraform.path'].some((k) => e.affectsConfiguration(k))) this.toolchains.reset();
       }),
     );
   }
@@ -101,6 +101,7 @@ export class Exercises implements vscode.Disposable {
       goPath: cfg.get<string>('go.path', ''),
       goRace: cfg.get<boolean>('go.race', true),
       pythonPath: cfg.get<string>('python.path', ''),
+      terraformPath: cfg.get<string>('terraform.path', ''),
     };
   }
 
@@ -279,19 +280,28 @@ export class Exercises implements vscode.Disposable {
     this.output.clear();
     const pack = LANGUAGES[ex.language];
     const result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `${pack.buildVerb} ${ex.title}…` }, () =>
-      backend.build({ tc, kind: 'run', solutionDir: work.dirOf(ex), includeDir: this.catalogs.of(ex).includeDir, outFile: binary, color: false, onOutput: (t) => this.output.append(t) }),
+      backend.build({
+        tc,
+        kind: 'run',
+        solutionDir: work.dirOf(ex),
+        testFile: this.catalogs.of(ex).testFile(ex),
+        includeDir: this.catalogs.of(ex).includeDir,
+        outFile: binary,
+        color: false,
+        onOutput: (t) => this.output.append(t),
+      }),
     );
     await this.publishDiagnostics(ex, uri, result.output, tc);
     if (!result.ok) {
       this.removeBinary(binary);
       this.output.show(true);
-      const what = pack.buildVerb === 'Compiling' ? 'did not compile' : 'has a syntax error';
-      void vscode.window.showErrorMessage(`Your code ${what}. The errors are underlined in the editor and listed in the Problems panel.`);
+      void vscode.window.showErrorMessage(`Your code ${pack.buildFailure}. The errors are underlined in the editor and listed in the Problems panel.`);
       return;
     }
 
     // The program runs straight in a real terminal, so it behaves exactly as it would in your shell.
-    // Interpreted languages run the source file with their interpreter instead of a binary.
+    // Interpreted languages run the source file with their interpreter instead of a binary;
+    // Terraform applies the configuration in the exercise folder.
     const term = vscode.window.createTerminal({
       name: `Dojo: ${ex.title}`,
       shellPath: result.command?.path ?? binary,
@@ -416,7 +426,7 @@ export class Exercises implements vscode.Disposable {
   }
 
   /** Short description of each language's toolchain, filled in once detection has finished. */
-  readonly compilerLabels: Record<LanguageId, string> = { cpp: 'checking compiler…', go: 'checking Go…', python: 'checking Python…' };
+  readonly compilerLabels: Record<LanguageId, string> = { cpp: 'checking compiler…', go: 'checking Go…', python: 'checking Python…', terraform: 'checking Terraform…' };
 
   async detectCompiler(lang: LanguageId = this.session.language): Promise<ToolchainInfo> {
     const tc = await this.toolchain(lang);

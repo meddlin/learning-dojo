@@ -1,0 +1,5 @@
+username,team,admin,max_sessions
+ada,platform,true,5
+grace,payments,false,2
+linus,platform,true,3
+margaret,data,false,2

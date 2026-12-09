@@ -36,6 +36,9 @@ button.btn:focus-visible, select:focus-visible, textarea:focus-visible { outline
 .prose ul, .prose ol { margin: 0.6em 0; padding-left: 1.6em; }
 .prose li { margin: 0.2em 0; }
 .prose blockquote { margin: 0.6em 0; padding: 0.1em 1em; border-left: 3px solid var(--vscode-textBlockQuote-border); background: var(--vscode-textBlockQuote-background); }
+.prose table { border-collapse: collapse; margin: 0.7em 0; display: block; overflow-x: auto; }
+.prose th, .prose td { padding: 0.3em 0.7em; border: 1px solid var(--vscode-panel-border); text-align: left; vertical-align: top; }
+.prose th { font-weight: 600; background: var(--vscode-textBlockQuote-background); }
 .prose hr { border: 0; border-top: 1px solid var(--vscode-panel-border); margin: 1.2em 0; }
 .prose code {
   font-family: var(--vscode-editor-font-family, monospace);

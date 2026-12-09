@@ -1,0 +1,11 @@
+{
+  "title": "Conditionals and count",
+  "summary": "The conditional expression, comparison and bool operators, count to make a resource optional, and reading a resource that may not exist.",
+  "concepts": ["cond ? a : b", "&&, || and !", "count meta-argument", "optional resources", "splat [*] and one()", "null outputs"],
+  "minutes": 20,
+  "hints": [
+    "A conditional is `condition ? value_if_true : value_if_false`, for example `var.environment == \"prod\" ? \"m5.large\" : \"t3.micro\"`. `a || b` is true when either side is.",
+    "Work out whether backups are on once, in a local (`var.enable_backups || var.environment == \"prod\"`), and use it twice: for the `backups_enabled` output, and in the resource as `count = local.backups_enabled ? 1 : 0`.",
+    "With `count`, `terraform_data.backup` is a list of zero or one instances, so `terraform_data.backup.id` no longer works and `terraform_data.backup[0].id` fails when the list is empty. `one(terraform_data.backup[*].id)` gives the id, or `null` when there is no backup."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "title": "for_each with objects",
+  "summary": "A map of objects driving resources, filtering what for_each sees with a for expression, chaining one resource per instance of another, and outputs keyed like the input.",
+  "concepts": ["map(object(...)) variables", "each.value.<attribute>", "filtering with for ... if", "for_each over another resource", "outputs keyed like the input"],
+  "minutes": 30,
+  "hints": [
+    "Filter before Terraform sees the map: `{ for name, s in var.services : name => s if s.enabled }` keeps only the enabled entries. Put it straight into `for_each`, or into a local and use `local.<name>`.",
+    "In the service block, `each.key` is the service name and `each.value` is its object, so `each.value.port` is the port: `input = \"${each.key}.internal:${each.value.port}\"`.",
+    "`for_each = terraform_data.service` gives one health check per service instance, with the same keys. Inside it, `each.value` is the service *instance*, so `each.value.id` and `each.value.output` are that service's attributes.",
+    "The health check's input is `{ service_id = each.value.id, url = \"http://${each.value.output}/healthz\" }`. Every output is a for expression over a resource: `{ for name, h in terraform_data.health_check : name => h.output }`."
+  ]
+}

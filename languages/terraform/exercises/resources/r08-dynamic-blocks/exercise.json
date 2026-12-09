@@ -1,0 +1,12 @@
+{
+  "title": "Dynamic blocks",
+  "summary": "Nested blocks versus arguments, generating repeated nested blocks with dynamic, for_each, iterator and content, mixing static and dynamic blocks, and when a dynamic block makes code worse.",
+  "concepts": ["nested blocks versus arguments", "dynamic blocks", "for_each, iterator and content", "static and dynamic blocks together", "the archive_file data source", "when not to use dynamic"],
+  "minutes": 25,
+  "hints": [
+    "Start with the static part: `data \"archive_file\" \"package\"` with `type = \"zip\"`, `output_path = \"${path.module}/build/${var.function_name}.zip\"` and a `source { filename = \"VERSION\" content = var.app_version }` block (one argument per line).",
+    "A dynamic block's label is the type of block to generate: `dynamic \"source\" { for_each = var.source_files ... }`. Inside its `content { ... }` block, write what one `source` block should contain.",
+    "In `content`, the current element is named after the block, `source.key` and `source.value`, which is confusing here because `source` is also the block. `iterator = file` renames it to `file.key` (the file name) and `file.value` (its text).",
+    "The outputs are attributes of the data source: `data.archive_file.package.output_path` and `data.archive_file.package.output_base64sha256`."
+  ]
+}

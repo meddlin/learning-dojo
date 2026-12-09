@@ -1,0 +1,8 @@
+{
+  "servers": [
+    { "name": "web-1", "size": "t3.small", "zone": "eu-west-1a", "monitoring": true },
+    { "name": "web-2", "size": "t3.small", "zone": "eu-west-1b", "monitoring": true },
+    { "name": "db-1", "size": "r6g.large", "zone": "eu-west-1a", "monitoring": true },
+    { "name": "batch-1", "size": "c6i.xlarge", "zone": "eu-west-1c", "monitoring": false }
+  ]
+}

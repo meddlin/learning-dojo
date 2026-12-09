@@ -1,0 +1,12 @@
+{
+  "title": "String functions",
+  "summary": "Turn free text into names that follow the rules with lower, replace (plain and regex), trim, split, join, format, substr and the string tests.",
+  "concepts": ["lower, upper, trimspace, trim", "replace with a regular expression", "split and join", "format and formatlist", "substr and length", "startswith, endswith, strcontains"],
+  "minutes": 35,
+  "hints": [
+    "Build the slug from the inside out in `terraform console`: `lower(var.project_name)`, then wrap it in `replace(..., \"/[^a-z0-9]+/\", \"-\")`, then wrap that in `trim(..., \"-\")`. Put the result in a local so the other outputs can reuse it.",
+    "`format(\"%s-%s-%02d\", local.slug, var.environment, var.instance_number)` pads the number. For the storage account, remove the hyphens with a plain `replace(local.slug, \"-\", \"\")`, put `st` in front, then `substr(..., 0, 24)`: substr stops at the end of a shorter string.",
+    "`split(\":\", var.image)` gives the part before and the part after the colon; index the result with `[1]`. `trusted_image` combines two tests: `startswith(var.image, \"registry.internal/\") && !endswith(var.image, \":latest\")`.",
+    "For `resolv_conf`, remove the spaces first (`replace(var.dns_servers, \" \", \"\")`), then `split(\",\", ...)`, then `formatlist(\"nameserver %s\", ...)`, and finally `join(\"\\n\", ...)`. The validation's condition is `length(trimspace(var.project_name)) > 0`."
+  ]
+}

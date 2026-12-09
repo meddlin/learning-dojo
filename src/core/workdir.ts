@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type { Catalogs } from './catalog';
+import { copyTree } from './fsutil';
 import { LANGUAGES, isLanguageId } from './languages';
 import type { Exercise } from './types';
 
@@ -42,14 +43,25 @@ export class WorkDir {
     return path.join(this.dirOf(ex), LANGUAGES[ex.language].solutionFile);
   }
 
-  /** Creates the solution file from the starter if it does not exist yet. */
+  /**
+   * Creates the solution file from the starter if it does not exist yet, and copies in
+   * any support files the exercise comes with (without replacing the learner's copies).
+   */
   ensureSolution(ex: Exercise): string {
     const file = this.solutionPath(ex);
     if (!fs.existsSync(file)) {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, this.catalogs.of(ex).starter(ex));
     }
+    this.ensureSupport(ex);
     return file;
+  }
+
+  private ensureSupport(ex: Exercise): void {
+    copyTree(this.catalogs.of(ex).supportDir(ex), this.dirOf(ex));
+    const ignore = LANGUAGES[ex.language].gitignore;
+    const ignoreFile = path.join(this.root, ex.language, '.gitignore');
+    if (ignore && !fs.existsSync(ignoreFile)) fs.writeFileSync(ignoreFile, `${ignore.join('\n')}\n`);
   }
 
   readCode(ex: Exercise): string {
@@ -81,6 +93,7 @@ export class WorkDir {
       fs.writeFileSync(file, current);
     }
     this.writeCode(ex, starter);
+    this.ensureSupport(ex);
     return starter;
   }
 

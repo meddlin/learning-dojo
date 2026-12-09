@@ -1,0 +1,11 @@
+{
+  "title": "Importing existing resources",
+  "summary": "Adopting objects made outside Terraform with import blocks, matching the configuration to the real object, generating configuration, for_each on import, and the older terraform import command.",
+  "concepts": ["import blocks", "import ids", "matching the real object", "-generate-config-out", "for_each on import", "terraform import"],
+  "minutes": 30,
+  "hints": [
+    "An import block has two arguments: `to = random_integer.api_port` and `id = \"8443,8000,8999\"`. The resource block it points to must exist too, with `min` and `max` that agree with the id.",
+    "Import only knows the string `\"q7zk2m\"`, so it records `length = 6` and leaves every other setting of random_string at its default. A resource block with just `length = 6` matches; setting `special = false` or `upper = false` would force a replacement. The outputs want numbers, so read `result`, not `id` (a string).",
+    "For the workers, both blocks iterate over the same map: `import { for_each = local.existing_worker_ports, to = random_integer.worker_port[each.key], id = \"${each.value},9000,9099\" }` (one argument per line), and the resource has `for_each = local.existing_worker_ports` with `min = 9000` and `max = 9099`. Then `{ for name, port in random_integer.worker_port : name => port.result }`."
+  ]
+}

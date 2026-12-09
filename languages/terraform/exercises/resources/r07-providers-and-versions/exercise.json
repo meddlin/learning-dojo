@@ -1,0 +1,12 @@
+{
+  "title": "Providers and versions",
+  "summary": "The terraform block, provider source addresses and version constraints, the dependency lock file, provider configurations and aliases, and the random provider with keepers.",
+  "concepts": ["required_version", "required_providers and source addresses", "version constraints (=, >=, ~>)", ".terraform.lock.hcl and init -upgrade", "provider blocks and aliases", "random resources and keepers"],
+  "minutes": 30,
+  "hints": [
+    "The block is `terraform { ... }` with `required_version = \">= 1.11\"` and a nested `required_providers { random = { source = \"hashicorp/random\", version = \"~> 3.6\" } }` (one argument per line in real code). `~> 3.6` allows 3.6, 3.7, ... but not 4.0.",
+    "`random_pet` with `prefix = var.environment` gives names like `dev-witty-otter`; its `id` attribute is the name. Its `keepers` argument is a map: when any value in it changes, the pet is replaced and a new name drawn.",
+    "`random_integer` takes `min` and `max` (both included) and returns `result`. `random_shuffle` takes `input` (the list) and `result_count`, and returns `result`.",
+    "The server name: `keepers = { image_id = var.image_id }`. The port has no keepers at all, so nothing but `min` and `max` can change it."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Static site generator",
+  "summary": "Render pages, an index and a sitemap from templates with the local provider, in a stable order, and remove the files of pages that are gone. Then: where to go next.",
+  "concepts": ["templatefile and template directives", "local_file", "for_each over a filtered map", "stable sort keys", "path.module", "files as managed resources"],
+  "minutes": 60,
+  "hints": [
+    "Start with the pages: `for_each` over the published pages (`{ for slug, p in var.pages : slug => p if !p.draft }`), `filename = \"${path.module}/site/${each.key}.html\"`, and `content = templatefile(\"${path.module}/templates/page.html.tftpl\", { site_title = ..., title = ..., body = ... })`.",
+    "`sort()` compares strings, and `\"10\"` sorts before `\"9\"`. Build a sort key with the weight padded to three digits, `format(\"%03d-%s\", p.weight, slug)`, sort those, or make them the keys of a map: `values()` lists a map's values in the order of its keys.",
+    "The index template wants `pages` as a list of `{ slug, title }` in that order: `[for slug in local.page_order : { slug = slug, title = local.published[slug].title }]`. The sitemap's `urls` are `concat([\"${var.base_url}/\"], [for slug in local.page_order : \"${var.base_url}/${slug}.html\"])`.",
+    "For `files`, `basename(local_file.index.filename)` is `\"index.html\"`; collect the pages' names with `[for f in local_file.page : basename(f.filename)]`, add the other two with `concat`, and `sort` the result."
+  ]
+}

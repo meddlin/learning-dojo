@@ -1,0 +1,12 @@
+{
+  "title": "Stable identities with for_each",
+  "summary": "for_each over a set and over a map, each.key and each.value, instance addresses like terraform_data.server[\"web\"], outputs built from the resource map, and why removing an item now touches only that item.",
+  "concepts": ["for_each", "toset()", "each.key and each.value", "addresses like terraform_data.x[\"web\"]", "for expressions over resource maps", "count versus for_each"],
+  "minutes": 25,
+  "hints": [
+    "`for_each` takes a map or a set of strings, not a list. `toset(var.server_names)` turns the list into a set and drops repeated names.",
+    "Inside a for_each block, `each.key` is the current key. For a set, `each.key` and `each.value` are both the element; for a map, `each.value` is the value under that key.",
+    "A for_each resource is a map of instances, keyed like its input. `{ for name, s in terraform_data.server : name => s.id }` builds a name => id map, and a for expression over it visits the keys in sorted order.",
+    "The records: `for_each = var.dns_records` with `input = \"${each.key}.example.com A ${each.value}\"`, then `{ for name, r in terraform_data.record : name => r.output }`."
+  ]
+}

@@ -1,8 +1,9 @@
 import { buildCpp, CPP_MISSING_HELP, describeCpp, detectCpp, runCppTests } from './cpp';
 import { parseCompilerOutput, parseGoOutput, type ParsedDiagnostic } from './diagnostics';
 import { buildGo, describeGo, detectGo, GO_MISSING_HELP, runGoTests } from './go';
-import { CPP, GO, PYTHON, type LanguagePack } from './languages';
+import { CPP, GO, PYTHON, TERRAFORM, type LanguagePack } from './languages';
 import { buildPython, describePython, detectPython, pythonMissingHelp, runPythonTests } from './python';
+import { buildTerraform, describeTerraform, detectTerraform, runTerraformTests, terraformMissingHelp } from './terraform';
 import type { BuildRequest, BuildResult, TestRunOptions, TestRunSummary } from './runner';
 import type { LanguageId, ToolchainInfo } from './types';
 
@@ -18,9 +19,11 @@ export interface ToolSettings {
   goRace: boolean;
   /** `dojo.python.path`: python interpreter to prefer. */
   pythonPath: string;
+  /** `dojo.terraform.path`: terraform (or tofu) binary to prefer. */
+  terraformPath: string;
 }
 
-export const DEFAULT_SETTINGS: ToolSettings = { compiler: '', sanitizers: true, goPath: '', goRace: true, pythonPath: '' };
+export const DEFAULT_SETTINGS: ToolSettings = { compiler: '', sanitizers: true, goPath: '', goRace: true, pythonPath: '', terraformPath: '' };
 
 /** Everything that differs between languages once you have a toolchain: how to find, build and test with it. */
 export interface Backend {
@@ -34,7 +37,7 @@ export interface Backend {
   missingHelp(tc: ToolchainInfo): string;
   /** The setting that points at the toolchain. */
   settingKey: string;
-  /** Builds the learner's solution into a program to run in a terminal (for Python: checks its syntax). */
+  /** Builds the learner's solution into a program to run in a terminal (Python: checks its syntax; Terraform: init and validate). */
   build(req: BuildRequest): Promise<BuildResult>;
   runTests(opts: TestRunOptions): Promise<TestRunSummary>;
   /** Compiler errors and warnings located in the learner's solution file. */
@@ -88,6 +91,20 @@ export const BACKENDS: Record<LanguageId, Backend> = {
     diagnostics: (out) => parseCompilerOutput(out, [PYTHON.solutionFile]),
     runEnv: { PYTHONUNBUFFERED: '1', PYTHONDONTWRITEBYTECODE: '1' },
     diagnosticSource: () => 'python',
+  },
+  terraform: {
+    pack: TERRAFORM,
+    detect: (s) => detectTerraform(s.terraformPath),
+    cacheKey: (s) => s.terraformPath,
+    describe: describeTerraform,
+    missingHelp: terraformMissingHelp,
+    settingKey: 'dojo.terraform.path',
+    build: buildTerraform,
+    runTests: runTerraformTests,
+    // Diagnostics are printed in the compiler format; only main.tf itself (not a module of the same name) is underlined.
+    diagnostics: (out) => parseCompilerOutput(out, [TERRAFORM.solutionFile]).filter((d) => d.file.replace(/\\/g, '/').replace(/^\.\//, '') === TERRAFORM.solutionFile),
+    runEnv: { CHECKPOINT_DISABLE: '1' },
+    diagnosticSource: () => 'terraform',
   },
 };
 

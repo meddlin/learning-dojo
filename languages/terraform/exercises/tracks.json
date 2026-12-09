@@ -1,0 +1,32 @@
+[
+  {
+    "id": "basics",
+    "title": "Terraform Basics",
+    "blurb": "HCL syntax, outputs, input variables and types, locals, your first resources, what plan and apply do, conditionals and input validation."
+  },
+  {
+    "id": "expressions",
+    "title": "Expressions & Functions",
+    "blurb": "String and collection functions, for expressions, splats and nested data, numbers and CIDR math, templates, optional attributes and data files."
+  },
+  {
+    "id": "resources",
+    "title": "Resources & Providers",
+    "blurb": "count and for_each, lifecycle rules, preconditions and postconditions, data sources, providers and version constraints, dynamic blocks."
+  },
+  {
+    "id": "modules",
+    "title": "Modules",
+    "blurb": "Calling modules, wiring them together, writing your own, for_each over modules, and refactoring safely with moved blocks."
+  },
+  {
+    "id": "state",
+    "title": "State & Operations",
+    "blurb": "Reading another configuration's state, importing existing objects, sensitive values, environments and workspaces, and continuous checks."
+  },
+  {
+    "id": "projects",
+    "title": "Projects",
+    "blurb": "Bigger exercises in the patterns real infrastructure code uses: naming standards, network plans, firewall rules, a service platform and a generated site. Then where to go next."
+  }
+]

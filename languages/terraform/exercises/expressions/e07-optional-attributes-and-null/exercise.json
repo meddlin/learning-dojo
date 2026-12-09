@@ -1,0 +1,12 @@
+{
+  "title": "Optional attributes and null",
+  "summary": "A settings object where only the name is required: optional() with defaults, null as \"not set\", nullable, coalesce, lookup, try and can.",
+  "concepts": ["null means not set", "optional(type, default)", "nested optional objects", "nullable = false", "coalesce and lookup defaults", "try and can"],
+  "minutes": 35,
+  "hints": [
+    "Each optional attribute is `optional(type, default)`: `port = optional(number, 8080)`. `owner = optional(string)` has no default, so it is null when missing. `health_check` is `optional(object({ path = optional(string, \"/healthz\"), interval = optional(number, 30) }), {})`: the `{}` gets the nested defaults filled in.",
+    "Once the type is right, the outputs never need to check for missing attributes: `var.service.health_check.interval` is always a number. `summary` and `health_check_url` are plain interpolation, with a conditional for public or internal.",
+    "`coalesce(var.service.owner, \"platform\")` picks the first non-null value. `lookup(var.service.tags, \"cost-centre\", \"shared\")` falls back when the key is missing. `raw_settings` has no fixed shape, so use `try(var.raw_settings.database.port, 5432)`.",
+    "`nullable = false` goes in the `log_retention_days` block. The validation's condition is `can(regex(\"^[a-z][a-z0-9-]*$\", var.service.name))`: `regex` fails when nothing matches, and `can` turns that into false."
+  ]
+}

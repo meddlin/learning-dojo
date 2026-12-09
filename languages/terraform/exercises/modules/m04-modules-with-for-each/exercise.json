@@ -1,0 +1,11 @@
+{
+  "title": "Modules with for_each",
+  "summary": "Call a module once per entry of a map with for_each, make a module optional with count, read one instance with module.x[\"key\"], and gather every instance's outputs into one map.",
+  "concepts": ["for_each on module blocks", "count for an optional module", "module.x[\"key\"].output", "aggregating module outputs", "one() and empty modules", "stable keys vs shifting indexes"],
+  "minutes": 30,
+  "hints": [
+    "`for_each` and `count` work on a module block just as on a resource: `module \"service\" { source = \"./modules/service\"  for_each = var.services ... }` (one argument per line). Inside, `each.key` is the service's name and `each.value` its object.",
+    "With for_each, `module.service` is a map of objects, one per key: `module.service[\"api\"].url` reads one instance, and `{ for name, svc in module.service : name => svc.id }` builds a map from all of them. `sum([for svc in values(module.service) : svc.replicas])` adds numbers up.",
+    "For the optional module use `count = var.enable_metrics ? 1 : 0`. `module.metrics` is then a list with zero or one element: `one(module.metrics[*].url)` gives its url or null, and `merge({ ...services... }, { for m in module.metrics : \"metrics\" => m.url })` adds it to urls only when it exists."
+  ]
+}

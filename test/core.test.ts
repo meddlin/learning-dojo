@@ -8,17 +8,19 @@ import { detectCpp, runCppTests } from '../src/core/cpp';
 import { parseCompilerOutput, parseGoOutput } from '../src/core/diagnostics';
 import { detectGo, runGoTests } from '../src/core/go';
 import { goTestNames, parseTestRun, prettyName, testMessage } from '../src/core/goOutput';
-import { CPP, GO, PYTHON } from '../src/core/languages';
+import { CPP, GO, PYTHON, TERRAFORM } from '../src/core/languages';
 import { detectPython, parseEvents, pythonPrettyName, pythonTestNames, runPythonTests } from '../src/core/python';
 import { LanguageProgress, ProgressStore, REVIEW_DAYS } from '../src/core/progress';
 import { BACKENDS, DEFAULT_SETTINGS, ToolchainProvider } from '../src/core/toolchain';
 import { WorkDir } from '../src/core/workdir';
 import { buildMessages, ollamaBase, streamChat, listModels } from '../src/core/tutor';
+import { compilerLine, describeDiagnostic, detectTerraform, runTerraformTests, terraformPrettyName, terraformTestNames, testFileBlocks } from '../src/core/terraform';
 
 const catalogs = new Catalogs(path.resolve(__dirname, '..', 'languages'));
 const catalog = catalogs.get('cpp');
 const goCatalog = catalogs.get('go');
 const pyCatalog = catalogs.get('python');
+const tfCatalog = catalogs.get('terraform');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'dojo-test-'));
 
 test('catalog (C++): three tracks, 32 exercises, unique ids, enough hints', () => {
@@ -62,6 +64,66 @@ test('catalog (Python): four tracks, 30 exercises, each with a starter, tests an
   }
   assert.ok(fs.existsSync(path.join(pyCatalog.includeDir, 'dojo_runner.py')));
   assert.ok(fs.existsSync(path.join(pyCatalog.includeDir, 'dojo_test.py')));
+});
+
+test('catalog (Terraform): six tracks, 39 exercises, each with a starter, tests and a reference', () => {
+  assert.deepEqual(tfCatalog.tracks().map((t) => t.id), ['basics', 'expressions', 'resources', 'modules', 'state', 'projects']);
+  assert.deepEqual(tfCatalog.tracks().map((t) => t.exercises.length), [8, 8, 8, 5, 5, 5]);
+  const all = tfCatalog.all();
+  assert.equal(new Set(all.map((e) => e.id)).size, all.length);
+  for (const e of all) {
+    assert.equal(e.language, 'terraform');
+    assert.ok(e.hints.length >= 3, `${e.id} hints`);
+    assert.ok(tfCatalog.testNames(e).length > 0, `${e.id} has run blocks`);
+    assert.ok(tfCatalog.reference(e), `${e.id} has a reference`);
+    assert.ok(tfCatalog.starter(e).includes('TODO'), `${e.id} starter has TODOs`);
+  }
+  assert.ok(fs.existsSync(path.join(tfCatalog.supportDir(tfCatalog.find('t02-input-variables')!), 'terraform.tfvars')));
+});
+
+test('terraform: run block names, test file blocks, diagnostics', () => {
+  const src = [
+    '# shared values',
+    'variables {',
+    '  team = "platform"',
+    '}',
+    '',
+    'run "first_apply" {',
+    '  assert {',
+    '    condition     = output.x == "}"',
+    '    error_message = "got ${output.x}"',
+    '  }',
+    '}',
+    '',
+    'run "uses_the_first" {',
+    '  assert {',
+    '    condition     = output.id == run.first_apply.id',
+    '    error_message = "changed"',
+    '  }',
+    '}',
+    'run "empty" {}',
+    '',
+  ].join('\n');
+  assert.deepEqual(terraformTestNames(src), ['first_apply', 'uses_the_first', 'empty']);
+  assert.equal(TERRAFORM.resultName('keeps_ids_stable'), 'keeps ids stable');
+  assert.equal(terraformPrettyName('a-b__c'), 'a b c');
+  const blocks = testFileBlocks(src);
+  assert.deepEqual(blocks.map((b) => b.run), [null, 'first_apply', 'uses_the_first', 'empty']);
+  assert.match(blocks[0].text, /^# shared values\nvariables \{/);
+  assert.match(blocks[1].text, /^\nrun "first_apply" \{\n[\s\S]*condition {5}= output\.x == "\}"\n.*\n {2}\}\n\}$/);
+  assert.equal(blocks[3].text, 'run "empty" {}');
+
+  const d = { severity: 'error' as const, summary: 'Invalid function argument', detail: 'argument must not be null.', range: { filename: 'main.tf', start: { line: 8, column: 18 } }, snippet: { values: [{ traversal: 'var.n', statement: 'is null' }] } };
+  assert.equal(compilerLine(d), 'main.tf:8:18: error: Invalid function argument: argument must not be null.');
+  assert.equal(describeDiagnostic(d), '    Invalid function argument: argument must not be null.\n      where var.n is null\n      (main.tf, line 8)');
+  const assertion = { severity: 'error' as const, summary: 'Test assertion failed', detail: 'Expected 42, got "42".', range: { filename: 'tests/main.tftest.hcl', start: { line: 3, column: 5 } } };
+  assert.equal(describeDiagnostic(assertion), '    Expected 42, got "42".');
+
+  // Only the learner's main.tf is underlined, not a module's main.tf.
+  const out = ['main.tf:2:21: error: Reference to undeclared input variable: nope', 'modules/net/main.tf:1:1: error: other', 'tests/main.tftest.hcl:3:5: error: x'].join('\n');
+  const parsed = BACKENDS.terraform.diagnostics(out);
+  assert.equal(parsed.length, 1);
+  assert.deepEqual([parsed[0].line, parsed[0].column], [2, 21]);
 });
 
 test('python: test names, pretty names and runner events', () => {
@@ -141,6 +203,22 @@ test('workdir: scaffolds, archives and recognises exercise files', () => {
   assert.equal(hist.length, 1);
   assert.equal(fs.readFileSync(path.join(wd.dirOf(ex), 'history', hist[0]), 'utf8'), '// my attempt\n');
   assert.equal(wd.readCode(ex), catalog.starter(ex));
+
+  // Terraform exercises come with support files, copied without replacing the learner's own.
+  const tfEx = tfCatalog.find('t02-input-variables')!;
+  const tfFile = wd.ensureSolution(tfEx);
+  assert.equal(tfFile, path.join(root, 'terraform', 'basics', 't02-input-variables', 'main.tf'));
+  const tfvars = path.join(wd.dirOf(tfEx), 'terraform.tfvars');
+  assert.match(fs.readFileSync(tfvars, 'utf8'), /team = "platform"/);
+  assert.match(fs.readFileSync(path.join(root, 'terraform', '.gitignore'), 'utf8'), /^\.terraform\/$/m);
+  fs.writeFileSync(tfvars, 'team = "mine"\n');
+  wd.ensureSolution(tfEx);
+  assert.equal(fs.readFileSync(tfvars, 'utf8'), 'team = "mine"\n');
+  fs.rmSync(tfvars);
+  wd.archiveAndReset(tfEx);
+  assert.ok(fs.existsSync(tfvars), 'a reset brings deleted support files back');
+  assert.equal(wd.exerciseForFile(tfFile)?.language, 'terraform');
+  assert.equal(wd.exerciseForFile(tfvars), undefined);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -318,6 +396,14 @@ function ndjson(lines: object[], status = 200): Response {
   });
   return new Response(body, { status });
 }
+
+test('tutor: the Terraform prompt talks about Terraform, state and hcl', () => {
+  const tf = buildMessages([], { language: TERRAFORM, title: 't', prompt: 'p', mode: 'explain', code: 'x' })[0].content;
+  assert.match(tf, /Terraform/);
+  assert.match(tf, /declarative/);
+  assert.match(tf, /```hcl/);
+  assert.doesNotMatch(tf, /undefined behaviour/);
+});
 
 test('tutor: the Python prompt talks about Python and pandas', () => {
   const py = buildMessages([], { language: PYTHON, title: 't', prompt: 'p', mode: 'explain', code: 'x' })[0].content;
@@ -580,5 +666,170 @@ test('runner (Python): Run checks the syntax and runs the file with the interpre
   assert.ok(Date.now() - started < 15_000);
   assert.ok(!res.passedAll);
   assert.ok(res.cancelled, res.output);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('runner (Terraform): starter fails, reference passes, errors are located, skipped run blocks still get a result', async () => {
+  const tc = await detectTerraform(process.env.TERRAFORM ?? '');
+  if (!tc.cmd) return; // no Terraform on this machine
+  const root = tmp();
+  const ex = tfCatalog.find('t01-first-configuration')!;
+  const names = tfCatalog.testNames(ex);
+  const common = { tc, testFile: tfCatalog.testFile(ex), includeDir: tfCatalog.includeDir, buildDir: path.join(root, 'build'), color: false };
+  const dirWith = (name: string, code: string) => {
+    const dir = path.join(root, name);
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, 'main.tf'), code);
+    return dir;
+  };
+  const ref = fs.readFileSync(path.join(tfCatalog.referenceDir(ex), 'main.tf'), 'utf8');
+
+  // The starter declares one output; referring to the others is an error, which makes
+  // Terraform skip the rest of the file. Every run block still gets its own result.
+  const s = await runTerraformTests({ ...common, solutionDir: dirWith('starter', tfCatalog.starter(ex)), tag: 's' });
+  assert.ok(s.compiled, s.output);
+  assert.ok(!s.passedAll);
+  assert.equal(s.results?.total, names.length);
+  assert.equal(s.results?.tests.length, names.length);
+  assert.equal(s.results!.tests[0].name, TERRAFORM.resultName(names[0]));
+  assert.match(s.results!.tests[0].message, /Expected greeting to be "Hello, Terraform!", got "TODO"/);
+  assert.match(s.results!.tests[1].message, /output value with the name "answer" has not been declared/);
+  assert.match(s.output, /again, with the 3 run blocks that were skipped/);
+
+  const r = await runTerraformTests({ ...common, solutionDir: tfCatalog.referenceDir(ex), tag: 'r' });
+  assert.ok(r.passedAll, r.output);
+  assert.equal(r.results?.failed, 0);
+  assert.deepEqual(fs.readdirSync(tfCatalog.referenceDir(ex)), ['main.tf'], 'nothing is left in the reference folder');
+
+  // A type mistake fails one test with the assertion's message.
+  const wrong = await runTerraformTests({ ...common, solutionDir: dirWith('wrong', ref.replace('value       = 42', 'value       = "42"')), tag: 'w' });
+  assert.ok(wrong.compiled && !wrong.passedAll);
+  assert.deepEqual(wrong.results!.tests.filter((t) => !t.ok).map((t) => t.name), ['answer is the number 42']);
+  assert.match(wrong.results!.tests[1].message, /got "42"/);
+
+  // Invalid configuration: init and validate fail, and the error points into main.tf.
+  const bad = await runTerraformTests({ ...common, solutionDir: dirWith('bad', ref.replace('"Hello, Terraform!"', '"Hello, ${var.nme}!"')), tag: 'b' });
+  assert.ok(!bad.compiled);
+  const located = BACKENDS.terraform.diagnostics(bad.output);
+  assert.equal(located.length, 1);
+  assert.equal(located[0].line, 3);
+  assert.match(located[0].message, /undeclared input variable/);
+
+  const syntax = await runTerraformTests({ ...common, solutionDir: dirWith('syntax', 'output "greeting" {\n  value = "a\n}\n'), tag: 'y' });
+  assert.ok(!syntax.compiled);
+  assert.ok(BACKENDS.terraform.diagnostics(syntax.output).some((d) => d.line === 2));
+
+  // An error while applying is reported under the test and located in main.tf, once.
+  const runtime = await runTerraformTests({ ...common, solutionDir: dirWith('runtime', `variable "n" {\n  default = null\n}\n\n${ref.replace('value       = 42', 'value       = length(var.n)')}`), tag: 'e' });
+  assert.ok(runtime.compiled && !runtime.passedAll, runtime.output);
+  assert.match(runtime.results!.tests[0].message, /Invalid function argument[\s\S]*var\.n is null/);
+  const runtimeDiags = BACKENDS.terraform.diagnostics(runtime.output);
+  assert.equal(runtimeDiags.length, 1, runtime.output);
+  assert.equal(runtimeDiags[0].line, 12);
+
+  // Cancelling stops the run.
+  const ctl = new AbortController();
+  ctl.abort();
+  const cancelled = await runTerraformTests({ ...common, solutionDir: tfCatalog.referenceDir(ex), tag: 'c', signal: ctl.signal });
+  assert.ok(cancelled.cancelled && !cancelled.passedAll);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('runner (Terraform): a run block that uses the result of a failed one fails without running', async () => {
+  const tc = await detectTerraform(process.env.TERRAFORM ?? '');
+  if (!tc.cmd) return;
+  const root = tmp();
+  const exDir = path.join(root, 'exercise');
+  fs.mkdirSync(exDir);
+  fs.writeFileSync(
+    path.join(exDir, 'main.tftest.hcl'),
+    [
+      'run "first" {',
+      '  assert {',
+      '    condition     = length(output.items) == 2',
+      '    error_message = "two items"',
+      '  }',
+      '}',
+      '',
+      'run "second" {',
+      '  assert {',
+      '    condition     = output.items == run.first.items',
+      '    error_message = "same items"',
+      '  }',
+      '}',
+      '',
+      'run "third" {',
+      '  assert {',
+      '    condition     = output.name == "x"',
+      '    error_message = "name is x"',
+      '  }',
+      '}',
+      '',
+    ].join('\n'),
+  );
+  const sol = path.join(root, 'solution');
+  fs.mkdirSync(sol);
+  fs.writeFileSync(path.join(sol, 'main.tf'), 'output "items" {\n  value = null\n}\n\noutput "name" {\n  value = "x"\n}\n');
+  const r = await runTerraformTests({ tc, solutionDir: sol, testFile: path.join(exDir, 'main.tftest.hcl'), includeDir: '', buildDir: path.join(root, 'build'), tag: 't', color: false });
+  assert.deepEqual(r.results?.tests.map((t) => [t.name, t.ok]), [['first', false], ['second', false], ['third', true]], r.output);
+  assert.match(r.results!.tests[1].message, /uses the result of the run block "first"/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('runner (Terraform): Run initialises the exercise folder and applies it in a terminal', async () => {
+  const tc = await detectTerraform(process.env.TERRAFORM ?? '');
+  if (!tc.cmd) return;
+  const root = tmp();
+  const ex = tfCatalog.find('t02-input-variables')!;
+  const dir = path.join(root, 'work');
+  fs.mkdirSync(dir);
+  fs.copyFileSync(path.join(tfCatalog.referenceDir(ex), 'main.tf'), path.join(dir, 'main.tf'));
+  const built = await BACKENDS.terraform.build({ tc, kind: 'run', solutionDir: dir, testFile: tfCatalog.testFile(ex), includeDir: tfCatalog.includeDir, outFile: path.join(root, 'build', 'run'), color: false });
+  assert.ok(built.ok, built.output);
+  assert.equal(built.command?.path, tc.cmd);
+  assert.deepEqual(built.command?.args, [`-chdir=${dir}`, 'apply', '-auto-approve']);
+  assert.match(built.output, /\$ terraform init\n[\s\S]*\$ terraform validate\nThe configuration is valid\./);
+  assert.ok(fs.existsSync(path.join(dir, 'terraform.tfvars')), 'support files are copied in');
+
+  fs.writeFileSync(path.join(dir, 'main.tf'), 'output "x" {\n  value = var.missing\n}\n');
+  const broken = await BACKENDS.terraform.build({ tc, kind: 'run', solutionDir: dir, testFile: tfCatalog.testFile(ex), includeDir: tfCatalog.includeDir, outFile: path.join(root, 'build', 'run'), color: false });
+  assert.ok(!broken.ok);
+  assert.equal(BACKENDS.terraform.diagnostics(broken.output)[0]?.line, 2);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('render.js: tables, nested lists and HCL highlighting, with everything escaped', () => {
+  const sandbox: { window: any } = { window: {} };
+  new Function('window', fs.readFileSync(path.resolve(__dirname, '..', 'media', 'render.js'), 'utf8'))(sandbox.window);
+  const R = sandbox.window.DojoRender;
+  const table = R.md('Intro\n| Type | Example |\n| --- | ---: |\n| `list(T)` | `["a"]` |\n| <b>x</b> | 1 \\| 2 |\n\nafter');
+  assert.match(table, /^<p>Intro<\/p>\n<table><thead><tr><th>Type<\/th><th style="text-align:right">Example<\/th><\/tr><\/thead>/);
+  assert.match(table, /<td><code>list\(T\)<\/code><\/td>/);
+  assert.match(table, /<td>&lt;b&gt;x&lt;\/b&gt;<\/td><td style="text-align:right">1 \| 2<\/td>/);
+  assert.match(table, /<\/table>\n<p>after<\/p>$/);
+  const nested = R.md('1. First\n   - a\n     - deep\n2. Second\n   goes on\n\n   ```hcl\n   x = 1\n\n   y = 2\n   ```\n3. Third\n\nAfter');
+  assert.equal(
+    nested,
+    '<ol><li>First<ul><li>a<ul><li>deep</li></ul></li></ul></li><li>Second goes on<pre class="code"><code data-lang="hcl">x = 1\n\ny = 2</code></pre></li><li>Third</li></ol>\n<p>After</p>',
+  );
+  const hcl = R.highlightHcl('variable "n" {\n  type = number # count\n  default = <<-EOT\n    hi\n    EOT\n}');
+  assert.match(hcl, /<span class="tok-k">variable<\/span> <span class="tok-s">&quot;n&quot;<\/span>/);
+  assert.match(hcl, /<span class="tok-t">number<\/span> <span class="tok-c"># count<\/span>/);
+  assert.match(hcl, /<span class="tok-s">&lt;&lt;-EOT\n {4}hi\n {4}EOT<\/span>/);
+});
+
+test('runner (Terraform): modules that only a run block uses are installed', async () => {
+  const tc = await detectTerraform(process.env.TERRAFORM ?? '');
+  if (!tc.cmd) return;
+  const root = tmp();
+  const exDir = path.join(root, 'exercise');
+  fs.mkdirSync(path.join(exDir, 'files', 'examples', 'basic'), { recursive: true });
+  fs.writeFileSync(path.join(exDir, 'files', 'examples', 'basic', 'main.tf'), 'module "this" {\n  source = "../.."\n}\n\noutput "doubled" {\n  value = module.this.n * 2\n}\n');
+  fs.writeFileSync(path.join(exDir, 'main.tftest.hcl'), 'run "through_the_example" {\n  module {\n    source = "./examples/basic"\n  }\n\n  assert {\n    condition     = output.doubled == 42\n    error_message = "doubled"\n  }\n}\n');
+  const sol = path.join(root, 'solution');
+  fs.mkdirSync(sol);
+  fs.writeFileSync(path.join(sol, 'main.tf'), 'output "n" {\n  value = 21\n}\n');
+  const r = await runTerraformTests({ tc, solutionDir: sol, testFile: path.join(exDir, 'main.tftest.hcl'), includeDir: '', buildDir: path.join(root, 'build'), tag: 't', color: false });
+  assert.ok(r.passedAll, r.output);
   fs.rmSync(root, { recursive: true, force: true });
 });

@@ -394,6 +394,90 @@ test('Python: the reference solution opens with a # comment header', { skip: !ha
   await cmd('dojo.switchLanguage', 'cpp');
 });
 
+const TF_ID = 't02-input-variables';
+const tfSolution = () => path.join(dojo, 'terraform', 'basics', TF_ID, 'main.tf');
+const terraformCmd = process.env.TERRAFORM || 'terraform';
+const hasTerraform = () => {
+  const r = require('node:child_process').spawnSync(terraformCmd, ['version', '-json'], { encoding: 'utf8', env: { ...process.env, CHECKPOINT_DISABLE: '1' } });
+  if (r.status !== 0) return false;
+  const m = /^(\d+)\.(\d+)/.exec(JSON.parse(r.stdout).terraform_version ?? '');
+  return Boolean(m && (Number(m[1]) > 1 || Number(m[2]) >= 11));
+};
+
+test('switching to Terraform shows its six tracks', async () => {
+  if (process.env.TERRAFORM) world.config.set('dojo.terraform.path', process.env.TERRAFORM);
+  await cmd('dojo.switchLanguage', 'terraform');
+  assert.equal(world.contexts.get('dojo.language'), 'terraform');
+  const tree = world.treeViews.find((t) => t.id === 'dojo.path').opts.treeDataProvider;
+  assert.deepEqual(tree.getChildren().map((t: any) => t.track.id), ['basics', 'expressions', 'resources', 'modules', 'state', 'projects']);
+  assert.equal(world.treeViews.find((t) => t.id === 'dojo.path').description, 'Terraform');
+  assert.match(world.statusBar[0].text, /^\$\(mortar-board\) 0\/\d+$/);
+});
+
+test('Terraform: opening an exercise writes main.tf and its support files; tests fail on the starter and pass with the reference', { skip: !hasTerraform() && 'no Terraform 1.11+' }, async () => {
+  await cmd('dojo.openExercise', TF_ID);
+  assert.ok(fs.existsSync(tfSolution()), 'main.tf created');
+  assert.ok(fs.existsSync(path.join(path.dirname(tfSolution()), 'terraform.tfvars')), 'support files copied');
+  let state = world.panels.at(-1).posted.at(-1).state;
+  assert.equal(state.exercise.language, 'Terraform');
+
+  const before = world.runs.length;
+  await cmd('dojo.runTests');
+  assert.ok(world.runs[before].events.some((e: any) => e.k === 'failed'), 'starter must not pass');
+  state = world.panels.at(-1).posted.at(-1).state;
+  assert.equal(state.progress.status, 'started');
+  assert.ok(state.last.compiled);
+  assert.match(state.compiler, /^(terraform|tofu) \d+\.\d+$/, 'detection has finished by now');
+
+  fs.writeFileSync(tfSolution(), fs.readFileSync(path.join(root, 'languages', 'terraform', 'reference', TF_ID, 'main.tf'), 'utf8'));
+  await cmd('dojo.runTests');
+  const run = world.runs.at(-1);
+  assert.ok(run.events.some((e: any) => e.k === 'passed' && e.id === `${TF_ID}::greets_whoever_is_named`), 'child test items are matched by name');
+  assert.ok(!run.events.some((e: any) => e.k === 'failed'));
+  assert.equal(world.panels.at(-1).posted.at(-1).state.progress.status, 'solved');
+  const saved = JSON.parse(fs.readFileSync(path.join(dojo, '.dojo', 'progress.json'), 'utf8')).exercises;
+  assert.ok(saved[`terraform:${TF_ID}`]?.solvedAt);
+});
+
+test('Terraform: Run applies the folder in a terminal; invalid configuration becomes diagnostics', { skip: !hasTerraform() && 'no Terraform 1.11+' }, async () => {
+  await cmd('dojo.run');
+  const t = world.terminals.at(-1);
+  assert.match(path.basename(t.opts.shellPath), /^(terraform|tofu)/);
+  assert.deepEqual(t.opts.shellArgs, [`-chdir=${path.dirname(tfSolution())}`, 'apply', '-auto-approve']);
+  assert.equal(t.opts.cwd, path.dirname(tfSolution()));
+  assert.equal(t.opts.env.CHECKPOINT_DISABLE, '1');
+  t.dispose();
+
+  const good = fs.readFileSync(tfSolution(), 'utf8');
+  fs.writeFileSync(tfSolution(), good + '\noutput "oops" {\n  value = var.nmae\n}\n');
+  const terminals = world.terminals.length;
+  await cmd('dojo.run');
+  assert.equal(world.terminals.length, terminals, 'no terminal for an invalid configuration');
+  let diags = world.diagnostics.get(Uri.file(tfSolution()).toString());
+  assert.ok(diags && diags.length === 1 && /undeclared input variable/.test(diags[0].message), 'Run underlines the error');
+  assert.equal(diags[0].source, 'terraform');
+  assert.equal(diags[0].range.start.line, good.split('\n').length + 1);
+
+  await cmd('dojo.runTests');
+  diags = world.diagnostics.get(Uri.file(tfSolution()).toString());
+  assert.ok(diags && /undeclared input variable/.test(diags[0].message), 'running the tests underlines it too');
+  assert.equal(world.panels.at(-1).posted.at(-1).state.last.compiled, false);
+  fs.writeFileSync(tfSolution(), good);
+});
+
+test('Terraform: the reference opens as a .tf document with a # comment header', { skip: !hasTerraform() && 'no Terraform 1.11+' }, async () => {
+  const panel = world.panels.at(-1);
+  for (let i = 0; i < 3; i++) panel.receive({ type: 'hint' });
+  await new Promise((r) => setTimeout(r, 30));
+  panel.receive({ type: 'reveal' });
+  await new Promise((r) => setTimeout(r, 30));
+  const shown = world.shownDocs.at(-1)!;
+  assert.match(shown.uri.path, /^\/terraform\/t02-input-variables\/reference-solution\.tf$/);
+  const text = world.documents.find((d) => d.uri.scheme === 'dojo-reference' && d.uri.path.startsWith('/terraform/')).getText();
+  assert.match(text, /^# Reference solution for "Input variables"\.\n# Read it/);
+  await cmd('dojo.switchLanguage', 'cpp');
+});
+
 test('tutor: init reports missing Ollama, then streams a reply and stores history', async () => {
   const origFetch = globalThis.fetch;
   try {

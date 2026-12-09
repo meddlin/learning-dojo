@@ -1,0 +1,11 @@
+{
+  "title": "Types and collections",
+  "summary": "Primitive types, list, set and map, object types, type conversion, and reading elements, keys and attributes.",
+  "concepts": ["string, number, bool", "list(T), set(T), map(T)", "object({...})", "type conversion", "indexing and attributes", "length()"],
+  "minutes": 25,
+  "hints": [
+    "The type constraints are `list(number)`, `map(string)`, `set(string)` and `object({ name = string, cpus = number, public = bool })`. Defaults are written as literals: `[80, 443]`, `{ env = \"dev\", team = \"platform\" }`.",
+    "Read an element with `var.ports[0]`, a map value with `var.tags[\"env\"]`, an object attribute with `var.server.name`. `length(...)` counts the elements of any collection.",
+    "A set has no order and no duplicates, so it cannot be indexed. `tolist(var.zones)` turns it into a list; for strings the order is alphabetical, which is what `zone_list` expects."
+  ]
+}

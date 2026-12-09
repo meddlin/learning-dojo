@@ -1,0 +1,12 @@
+{
+  "title": "Templates and encoding",
+  "summary": "Produce exact text for other programs: heredocs, interpolation, %{ if } and %{ for } directives with strip markers, templatefile(), and jsonencode, yamlencode and jsondecode.",
+  "concepts": ["heredocs: <<EOT and <<-EOT", "%{ if } and %{ for } directives", "strip markers ~", "templatefile() and .tftpl files", "jsonencode and yamlencode", "jsondecode"],
+  "minutes": 40,
+  "hints": [
+    "`motd` is a plain `<<-EOT` heredoc with two indented lines and `${var.service}` and `${var.environment}` inside; the closing `EOT` goes on its own line. The newline after the last line is part of the result, which is what the task wants.",
+    "For `env_file` and `hosts_file`, use `<<EOT` (no dash) and put the lines at column 0. Put each directive on its own line with a `~` before the closing brace, `%{ if var.debug ~}` ... `%{ endif ~}`, so the directive lines leave no newline behind. A map is walked in key order: `%{ for name, ip in var.hosts ~}`.",
+    "`templatefile(\"${path.module}/templates/upstream.conf.tftpl\", { service = var.service, port = var.port, servers = var.upstreams })`: the map's keys are the names the template uses.",
+    "`jsonencode([{ name = var.service, image = \"...\", essential = true, portMappings = [{ containerPort = var.port, protocol = \"tcp\" }] }])`. For `user_data`, `\"#cloud-config\\n${yamlencode({ hostname = ..., package_update = true, packages = var.packages })}\"`. `enabled_features` is a for expression over `jsondecode(var.feature_flags_json)` with `if` on the value."
+  ]
+}

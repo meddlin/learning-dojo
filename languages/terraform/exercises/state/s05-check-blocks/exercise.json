@@ -1,0 +1,11 @@
+{
+  "title": "Check blocks",
+  "summary": "Continuous checks with check blocks and assert, scoped data sources, why failed checks warn instead of blocking, and when to use validation, conditions or checks.",
+  "concepts": ["check blocks", "assert", "scoped data sources", "warnings, not errors", "validation vs conditions vs checks", "expect_failures for checks"],
+  "minutes": 25,
+  "hints": [
+    "A check is a top-level block with a name: `check \"service_health\" { ... }`. Inside go at most one data block (the scoped data source) and one or more `assert { condition = ..., error_message = ... }` blocks, each written over several lines.",
+    "Inside the check: `data \"local_file\" \"health\" { filename = \"${path.module}/health/${var.service_name}.json\" }`. `jsondecode(data.local_file.health.content)` turns the report into an object with `status` and `version`. If the file is missing, the data source fails, and inside a check that is a failed check, not an error.",
+    "The redundancy rule allows anything outside prod: `condition = var.environment != \"prod\" || var.replicas >= 2`. Keep the data source inside the check: at the top level, a missing report would stop the whole apply."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "title": "Refactoring with moved blocks",
+  "summary": "Rename resources, switch from count to for_each and move resources into a module without destroying anything, by telling Terraform where each object went with moved blocks.",
+  "concepts": ["resource addresses", "moved blocks", "count to for_each", "moving into a module", "removed blocks", "terraform state mv"],
+  "minutes": 20,
+  "hints": [
+    "A moved block has two arguments, both addresses without quotes: `moved { from = <old address>, to = <new address> }` (one argument per line in real code). Write one per object that changed address.",
+    "Instances of a resource have their own addresses: with count they are `terraform_data.server[0]`, `terraform_data.server[1]`; with for_each `terraform_data.server[\"api\"]`. Each server needs its own moved block.",
+    "An address inside a module starts with the module call: `module.database.terraform_data.this`. The four moves are bucket to log_bucket, server[0] to server[\"api\"], server[1] to server[\"web\"], and database to module.database.terraform_data.this."
+  ]
+}

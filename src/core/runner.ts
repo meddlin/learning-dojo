@@ -17,7 +17,7 @@ export interface BuildRequest {
   kind: BuildKind;
   /** Folder holding the learner's solution file. */
   solutionDir: string;
-  /** The exercise's test file (required for kind 'test'). */
+  /** The exercise's test file (required for kind 'test'; for 'run' it locates the exercise's support files). */
   testFile?: string;
   /** The language's shared include folder (dojo.h, dojo_test.go, dojo_runner.py). */
   includeDir: string;

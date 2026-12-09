@@ -1,0 +1,12 @@
+{
+  "title": "Firewall rules",
+  "summary": "Flatten security groups, their rules and CIDR ranges into one map with stable composite keys, validate every rule, and report what is open to the world.",
+  "concepts": ["flatten nested data", "stable for_each keys", "validating nested input", "references across for_each", "filtering with for ... if", "review outputs"],
+  "minutes": 60,
+  "hints": [
+    "Build the flat list first and look at it in `terraform console`: three nested `for`s (groups, then `g.rules`, then `rule.cidrs`) with an object `{ group = ..., direction = ..., ..., cidr = cidr }` in the middle, wrapped in `flatten([...])`.",
+    "Then turn the list into a map: `{ for r in flatten([...]) : \"${r.group}:${r.direction}:${r.protocol}:${r.from_port}-${r.to_port}:${r.cidr}\" => r }`. The rule resource is `for_each = local.rules` with `input = merge(each.value, { group_id = terraform_data.group[each.value.group].id })`.",
+    "Count per group by looping over the groups, not the rules, so empty groups get a 0: `{ for group in keys(var.security_groups) : group => length([for r in values(local.rules) : r if r.group == group]) }`. A `for` over a map visits keys in order, so `[for key, r in local.rules : key if ...]` is already sorted.",
+    "Each validation has the same shape: `condition = alltrue(flatten([for g in values(var.security_groups) : [for r in g.rules : contains([\"tcp\", \"udp\", \"icmp\"], r.protocol)]]))`. For CIDRs, go one level deeper: `[for c in r.cidrs : can(cidrnetmask(c))]`."
+  ]
+}

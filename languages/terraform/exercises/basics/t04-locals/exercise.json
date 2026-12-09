@@ -1,0 +1,11 @@
+{
+  "title": "Locals",
+  "summary": "Local values for names and tags worked out once, how they differ from input variables, and combining tag maps with merge().",
+  "concepts": ["locals blocks", "local.<name>", "locals versus variables", "naming prefixes", "merge() and precedence", "tag maps"],
+  "minutes": 20,
+  "hints": [
+    "A `locals` block holds one assignment per local value: `locals { name_prefix = \"...\" }`. Read one back with `local.name_prefix` (the block is `locals`, the reference is `local`). Locals can use variables and other locals.",
+    "`==` already gives a bool, so `is_production` is just `var.environment == \"prod\"`. For `bucket_name`, interpolate the local: `\"${local.name_prefix}-assets\"`.",
+    "`merge(a, b)` keeps every key of both maps, and for a key in both the value from `b` (the later argument) wins. Put the three managed tags in a map of their own (a local such as `managed_tags`) and pass it last: `merge(var.extra_tags, local.managed_tags)`."
+  ]
+}

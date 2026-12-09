@@ -1,0 +1,12 @@
+{
+  "title": "Writing a module",
+  "summary": "Make a configuration reusable: a typed interface with optional attributes and validation, locals for derived values, structured outputs, and an example that calls it.",
+  "concepts": ["module interface design", "object types with optional()", "validation in modules", "locals for derived values", "structured outputs", "examples/ and testing a module"],
+  "minutes": 35,
+  "hints": [
+    "Start with the types: `server` becomes `object({ size = optional(string, \"small\"), instances = optional(number, 1), public = optional(bool, false) })` and keeps `default = {}`, so a caller can leave out any attribute, or the whole variable.",
+    "A validation is a `validation { condition = ..., error_message = ... }` block inside its variable. `contains([\"dev\", \"staging\", \"prod\"], var.environment)` checks a fixed list; `can(regex(\"^[a-z][a-z0-9-]*$\", var.name))` checks the shape of a name (the `^` and `$` make the whole name match, not just a part of it).",
+    "In `locals`, a map `{ small = \"t3.small\", medium = \"t3.medium\", large = \"t3.large\" }` indexed with `var.server.size` gives the instance type, and `merge(var.tags, { ... })` adds the standard tags. The resource uses `count = var.server.instances` and names each server `\"${var.name}-${var.environment}-${count.index + 1}\"`.",
+    "`names` is a splat: `terraform_data.server[*].output.name`. `servers` is a for expression: `{ for s in terraform_data.server : s.output.name => { id = s.id, instance_type = s.output.instance_type, public = s.output.public } }`."
+  ]
+}
